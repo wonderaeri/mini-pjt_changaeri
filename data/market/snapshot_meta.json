@@ -1,0 +1,27 @@
+{
+  "snapshot_date": "2026-12-09",
+  "collected_at": "2026-12-09T17:49:31",
+  "source": "FinanceDataReader (ETF/KR listing, DataReader)",
+  "period": [
+    "2025-07-27",
+    "2026-12-09"
+  ],
+  "etf_count": 1197,
+  "etf_with_prices": 1197,
+  "etf_failed": [],
+  "etf_not_on_snapshot_date": [],
+  "indices": [
+    "KOSPI",
+    "S&P500"
+  ],
+  "index_end_local": {
+    "KOSPI": "2026-12-09",
+    "S&P500": "2026-12-08"
+  },
+  "index_last_date": {
+    "KOSPI": "2026-12-09",
+    "S&P500": "2026-12-08"
+  },
+  "index_failed": [],
+  "trading_days": 335
+}

@@ -1,0 +1,41 @@
+# ── 비밀 정보 (CLAUDE.md §6 보안) ──
+.env
+.env.*
+!.env.example
+
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ── 가상환경 ──
+.venv/
+venv/
+env/
+
+# ── 생성 산출물 (스크립트로 재생성 가능) ──
+# 시세 스냅샷: 용량이 크면 제외. 평가 재현을 위해 커밋하려면 아래 줄을 지울 것
+data/market/*.parquet
+# 벡터·BM25 인덱스 (scripts/build_index.py로 재생성)
+chroma_db/
+data/index/
+*.pkl
+
+# ── 모델 캐시 (리랭커·임베딩 로컬 모델) ──
+.cache/
+models/
+
+# ── IDE / OS ──
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ── 로그 ──
+*.log
+logs/
