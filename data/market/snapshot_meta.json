@@ -23,5 +23,11 @@
     "S&P500": "2026-12-08"
   },
   "index_failed": [],
-  "trading_days": 335
+  "trading_days": 335,
+  "etf_meta": {
+    "source": "공공데이터포털 금융위원회_증권상품시세정보 V2 getETFPriceInfo_V2",
+    "basDt": "2026-12-09",
+    "rows": 1197,
+    "collected_at": "2026-12-10T17:25:29"
+  }
 }

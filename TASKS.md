@@ -146,6 +146,11 @@
 - [x] 멀티턴 대화 (시연 중 발견한 문제) — 2026-12-10
   - 문제: "안전자산 추천 ETF 알려줘" → "신규 후보 3개의 근거는?"에 "이 대화에서 확인되지 않는다"며 되물음 + 도구 이름 노출.
   - 결과: `X-Thread-Id` 헤더 → `build_agent(threaded=True)`(InMemorySaver checkpointer), `_split_turn`으로 이번 턴만 trace에, 이전 턴 도구 결과는 contexts에 합침(trace `history` 단계). 프롬프트에 이전 대화 이어 답하기·도구 이름 비노출 규칙. 테스트 2건 추가(전체 124건). 실제 서버에서 같은 시나리오 재현: 2회차가 앞 답변의 후보 3개를 찾아 상품별 근거를 답함. 회귀 평가 19/20 — G01이 금지어 "살 수 있습니다"(대안 설명 문장)에 걸림, Judge 통과. G01 재실행 변경 후 3/3·변경 전 2/2 통과 → 표현 차이로 판단 (round2_report에 기록).
+- [x] ETF 추천 근거 보강 (시연 중 발견한 문제) — 2026-12-10
+  - 문제: "안전자산 추천 ETF"의 근거가 '이름에 검색어 + 시가총액'뿐. 기초지수·보수는 ETF 문서 25종만. 문서 없는 상품 안내 문장("ETF 문서가 없어… 추측하지 않았습니다")이 장황함.
+  - 데이터: KRX 정보데이터시스템은 자동 요청에 안내 페이지 반환 → 공공데이터포털 `GetSecuritiesProductInfoService_V2/getETFPriceInfo_V2`로 기준일 1,197종 스냅샷(`scripts/collect_etf_meta.py`, `data/market/etf_meta.parquet`). 총보수는 없음.
+  - 결과: `ETF_ROLES`(역할 6가지 고정 규칙), `etf_metrics`(수익률·변동성·낙폭·거래대금), `search_etfs(role=)`에 선정 기준·같은 지수 보유 여부. 프롬프트에 추천 형식(선정 기준 → 역할별 비교표 3개까지 → 조건부 시나리오)과 "확인 필요" 표기. 답변 잘림 발견 → max_tokens 8,192 + `truncated` trace. 테스트 3건 추가(전체 127건). 회귀 평가 20/20 2회 (`etfrole-regress`, `etfrole-final`).
+  - 주의: 수집 스크립트 첫 실패 때 오류 메시지에 API 키 일부가 출력됨 → 키를 가리도록 수정.
 - [ ] Plan-Execute로 "포트폴리오 점검" 단계 분해 (패턴 10 나머지) — 하지 않음
 - 시세 도구 MCP 서버 노출 (패턴 5)
 - Streamlit `app.py`

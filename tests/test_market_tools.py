@@ -91,7 +91,7 @@ def test_search_etfs_held_and_doc():
     assert rows["KODEX 미국나스닥100"]["held"] is True and rows["TIGER 미국나스닥100"]["held"] is False
     assert "NASDAQ" in rows["KODEX 미국나스닥100"]["doc"]["기초지수"]
     no_doc = [x for x in rows.values() if isinstance(x["doc"], str)]
-    assert no_doc and all("확인 못 함" in x["doc"] for x in no_doc)
+    assert no_doc and all(x["doc"] == "미확인" for x in no_doc)
 
 
 def test_portfolio_limit_basis():
@@ -100,3 +100,39 @@ def test_portfolio_limit_basis():
     a = get_portfolio_data()["allocation"]
     assert "시행규칙 제10조 제1항" in a["risk_limit_basis"] and "제11조 제1항" in a["safe_asset_basis"]
     assert a["excess_pp"] == 7.88
+
+
+def test_search_etfs_role_safe_assets():
+    """역할 검색: 안전자산 역할은 안전자산만, 비교 지표·선정 기준이 붙는다."""
+    from src.tools import ETF_ROLES, search_etfs_data
+
+    for role in ("현금성", "국고채", "채권혼합", "TDF"):
+        d = search_etfs_data(role=role, top_n=3)
+        assert d["results"] and all(r["asset_class"] == "safe" for r in d["results"])
+        assert role in d["selection_basis"] and "순자산" in d["selection_basis"]
+        r = d["results"][0]
+        for k in ("index_name", "net_assets_100m_krw", "premium_pct", "volatility_1y_pct", "drawdown_52w_pct",
+                  "avg_amount_20d_100m_krw", "total_fee", "same_index_held"):
+            assert k in r
+    assert set(ETF_ROLES) >= {"현금성", "국고채", "채권혼합", "TDF", "미국대표지수", "국내대표지수"}
+
+
+def test_search_etfs_role_same_index_held():
+    """미국대표지수: 보유 중인 KODEX 미국S&P500과 같은 지수인 TIGER 미국S&P500에 같은 지수 보유가 표시된다."""
+    from src.tools import search_etfs_data
+
+    rows = {r["name"]: r for r in search_etfs_data(role="미국대표지수", top_n=5)["results"]}
+    assert all(r["asset_class"] == "risk" for r in rows.values())
+    assert "KODEX 미국S&P500" in rows["TIGER 미국S&P500"]["same_index_held"]
+    assert rows["KODEX 미국S&P500"]["held"] is True
+
+
+def test_search_etfs_bad_role():
+    import pytest
+
+    from src.tools import search_etfs_data
+
+    with pytest.raises(ValueError):
+        search_etfs_data(role="코인")
+    with pytest.raises(ValueError):
+        search_etfs_data()

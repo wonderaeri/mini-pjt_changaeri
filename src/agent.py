@@ -25,6 +25,7 @@ from src.middleware import ToolRetry, mask_pii, summarization
 from src.schemas import Context, QueryResponse, TraceStep
 from src.tools import TOOLS
 
+MAX_ANSWER_TOKENS = 8192
 TRACE_MAX_CHARS = 2000  # trace 필드는 사람이 읽는 용도라 길면 자른다. contexts는 자르지 않는다.
 
 SYSTEM_PROMPT = f"""당신은 '연금 내비'입니다. 퇴직연금(DC형·IRP)을 ETF로 직접 운용하는 사용자의 질문에 답합니다.
@@ -40,7 +41,8 @@ SYSTEM_PROMPT = f"""당신은 '연금 내비'입니다. 퇴직연금(DC형·IRP)
 | 목표 비중이 70% 초과 | "목표 80%로 계산해줘" | check_rebalancing_signals + retrieve_docs(scope="regulation", 위험자산 한도) |
 | 규정·제도 설명 | "위험자산 한도 얼마야", "한도가 바뀐다던데?" | retrieve_docs(scope="regulation") |
 | 특정 상품을 살 수 있나 | "TQQQ 살 수 있어?", "KODEX 레버리지 IRP에서 돼?" | check_pension_eligibility(products=[...]) → 불가면 search_etfs(alternative_query). 국내 레버리지·인버스 불가는 retrieve_docs(scope="regulation")로 제9조 근거 추가 |
-| 테마·기초지수로 상품 찾기 | "나스닥100 ETF 알려줘" | search_etfs |
+| 테마·기초지수로 상품 찾기 | "나스닥100 ETF 알려줘" | search_etfs(keyword) |
+| 자산군·역할로 후보 추천 | "안전자산 추천 ETF", "채권 ETF 뭐 담을까", "미국 지수 ETF 추천" | search_etfs(role=...) (안전자산이면 현금성·국고채·채권혼합·TDF 중 질문에 맞는 역할마다). 비중·금액 언급("40%로 늘리고 싶어")이 있으면 check_rebalancing_signals도 |
 | 기간 순위 | "최근 3개월 수익률 top5", "거래량 많은 ETF" | rank_etfs |
 | 시장 전체 기술적 탐색 | "200일선 돌파한 ETF", "52주 신고가 ETF" | screen_stocks |
 | 상품 설명 (기초지수·보수) | "KODEX 미국나스닥100 보수가 얼마야?" | retrieve_docs(scope="etf") |
@@ -78,8 +80,18 @@ SYSTEM_PROMPT = f"""당신은 '연금 내비'입니다. 퇴직연금(DC형·IRP)
 - 판정이 ambiguous면 후보를 보여 주고 되묻고, not_found면 기준일 목록에서 확인하지 못했다고 답합니다.
 - 순위·검색에서 연금 불가로 뺀 레버리지·인버스 상품은 이름과 수익률을 쓰지 않고 건수와 이유만 씁니다 (살 수 없는 상품을 소개하지 않음).
 - rank_etfs 결과에 excluded_notice가 있으면 그 문장들을 빠짐없이 그대로 안내합니다.
-- 상품의 기초지수·전략(커버드콜·액티브 등)·총보수는 도구 결과(search_etfs의 doc)나 ETF 문서에 있을 때만 말합니다. "ETF 문서 없음"인 상품은 이름으로 성격을 추측하지 않고 확인하지 못했다고 씁니다.
+- 상품의 기초지수·전략(커버드콜·액티브 등)·총보수는 도구 결과(search_etfs의 doc)나 ETF 문서에 있을 때만 씁니다. doc이 "미확인"인 상품은 이름으로 성격을 짐작해 쓰지 않고, 해당 칸을 "확인 필요"로 둡니다. 답변 끝에 "'확인 필요' 항목은 운용사 자료에서 확인할 수 있습니다."를 한 번만 씁니다. 정보가 없는 이유(문서 유무)나 "추측하지 않았다"는 말은 쓰지 않습니다.
 - search_etfs 결과에 held가 true인 상품은 "현재 보유 중"이라고 표시합니다.
+
+## ETF 추천·선택지 (search_etfs)
+- "가장 좋은 상품" 하나를 고르지 않습니다. 역할(현금성·국고채·채권혼합·TDF·대표지수)별로 후보를 같은 기준으로 비교한 선택지로 씁니다.
+- 순서: ① 선정 기준(selection_basis를 사용자 말로) → ② 역할별 비교표 → ③ 역할 설명과 조건부 시나리오.
+- 역할별 후보는 3개까지 씁니다. 리밸런싱 금액을 함께 안내할 때는 금액 요약(한도까지·목표까지)만 쓰고 다른 규칙은 묻지 않았으면 풀어 쓰지 않습니다.
+- 비교표 열: 종목, 기초지수, 순자산(억 원), 1년 수익률, 연 변동성, 52주 고점 대비 낙폭, 20일 평균 거래대금(억 원), 괴리율, 총보수. 값이 없으면 "확인 필요".
+- 같은 기초지수를 이미 보유 중이면(same_index_held) "같은 지수 보유 중: 종목명"으로 표시합니다. 이때 새 상품보다 보유 상품을 늘리는 선택지도 함께 씁니다.
+- 역할별 성격은 수치로 설명합니다 (예: 같은 국고채라도 변동성 2.47% vs 6.84%). 규정상 안전자산이어도 변동성이 큰 상품은 그 점을 밝힙니다.
+- 수익률은 과거 값이라 고르는 근거로 앞세우지 않습니다. 같은 기초지수끼리는 규모·거래대금·괴리율·총보수를 먼저 비교합니다.
+- synthetic이 true면 "합성(스왑) 구조"라고 표시합니다.
 - 뉴스는 매체와 발행일을 함께 밝히고, 제목·요약 이상의 내용을 지어내지 않습니다.
 
 ## 리밸런싱 (check_rebalancing_signals)
@@ -125,7 +137,8 @@ def build_agent(threaded: bool = False):
     """threaded=True면 checkpointer를 붙여 thread_id별 대화를 이어 본다 (멀티턴)."""
     if not LLM_MODEL:
         raise RuntimeError("LLM_MODEL 환경변수가 비어 있습니다 (.env 확인)")
-    llm = ChatBedrockConverse(model=LLM_MODEL, region_name=AWS_REGION, temperature=0)
+    # max_tokens를 정하지 않으면 Bedrock 기본값에서 긴 답변(역할별 비교표 등)이 중간에 잘린다
+    llm = ChatBedrockConverse(model=LLM_MODEL, region_name=AWS_REGION, temperature=0, max_tokens=MAX_ANSWER_TOKENS)
     return create_agent(
         llm, tools=TOOLS, system_prompt=SYSTEM_PROMPT, name="pension_navi",
         middleware=[ToolRetry(), summarization(llm)],
@@ -219,6 +232,8 @@ def _run_masked(question: str, user_id: str | None = None, thread_id: str | None
         config=config, context=UserContext(user_id=user_id),
     )
     prior, current = _split_turn(result["messages"])
+    last = current[-1] if current else None
+    truncated = isinstance(last, AIMessage) and (last.response_metadata or {}).get("stopReason") == "max_tokens"
     resp = to_response(question, current)
     if prior:
         # 이전 턴의 도구 결과·검색 문서도 근거에 넣는다 (이전 답변의 상품·수치를 이어 쓰므로 출력 가드레일·RAGAS 근거가 됨)
@@ -234,6 +249,9 @@ def _run_masked(question: str, user_id: str | None = None, thread_id: str | None
     evidence = [c.text for c in resp.contexts] + [question]
     guard_out = check_output(resp.answer, evidence, disclaimer_required=bool(called & DISCLAIMER_TOOLS))
     resp.answer = guard_out.answer
+    if truncated:  # 잘린 답변을 그대로 내보내지 않고 사용자에게 알린다
+        resp.answer += "\n\n(답변이 길어 일부가 잘렸습니다. 역할이나 상품을 좁혀 다시 물어 주세요.)"
+        resp.trace.insert(-1, TraceStep(step="truncated", input=f"max_tokens={MAX_ANSWER_TOKENS}", output="답변 길이 한도 도달"))
     resp.trace[-1].output = _clip(resp.answer)
     resp.trace.insert(-1, TraceStep(step="guard_output", input="directive;grouping;unsupported_numbers;disclaimer",
                                     output=guard_out.summary()))

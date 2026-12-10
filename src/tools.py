@@ -974,19 +974,106 @@ def screen_stocks(condition: str = "cross_above_ma200", window: int = 5, univers
 # ── search_etfs (최소 구현: 이름 검색 + 연금 가능 필터) ──
 
 
-def search_etfs_data(keyword: str, top_n: int = 5, pension_only: bool = True) -> dict:
-    """이름에 검색어가 들어간 KRX ETF를 시가총액 순으로 찾는다. pension_only면 연금 불가 ETF를 뺀다."""
-    etfs = load_etf_list()
-    words = [_norm(w) for w in re.split(r"[\s,]+", keyword) if w]
+# 역할(자산군) → 후보 찾는 규칙. 모델이 검색어를 즉석에서 고르지 않게 고정한다 (같은 질문 → 같은 후보).
+# name: 종목명에 포함, index: 기초지수명이 정확히 일치(공백·대소문자 무시). 안전자산 역할의 근거는 감독규정 제11조 제1항.
+ETF_ROLES: dict[str, dict] = {
+    "현금성": {"name": ("머니마켓", "MMF", "단기채", "단기통안", "초단기", "CD금리", "KOFR"), "asset_class": "safe",
+             "desc": "안전자산 · 변동이 작아 리밸런싱 대기 자금에 쓰는 머니마켓·단기채·금리형"},
+    "국고채": {"name": ("국고채",), "asset_class": "safe",
+             "desc": "안전자산 · 국고채. 만기가 길수록 금리 변동에 따라 가격 변동이 커짐 (변동성 지표로 확인)"},
+    "채권혼합": {"name": ("채권혼합", "채혼합"), "asset_class": "safe",
+              "desc": "안전자산(주식 50% 미만 채권혼합형, 감독규정 제11조 제1항 제5호) · 70% 한도 밖에서 주식 노출 일부 유지"},
+    "TDF": {"name": ("TDF",), "asset_class": "safe",
+            "desc": "안전자산(적격 TDF, 감독규정 제11조 제1항 제9호) · 은퇴 시점에 맞춰 주식 비중을 자동 조절"},
+    "미국대표지수": {"index": ("S&P500", "NASDAQ100"), "asset_class": "risk",
+                "desc": "위험자산 · 미국 대표 지수(S&P 500, 나스닥100) 추종"},
+    "국내대표지수": {"index": ("코스피200", "KOSPI200"), "asset_class": "risk",
+                "desc": "위험자산 · 국내 대표 지수(코스피 200) 추종"},
+}
+
+
+@lru_cache(maxsize=1)
+def load_etf_meta() -> pd.DataFrame:
+    """ETF 기본 정보 스냅샷 (scripts/collect_etf_meta.py, 공공데이터포털): 기초지수명·순자산·NAV 괴리율·합성 여부."""
+    path = MARKET_DIR / "etf_meta.parquet"
+    if not path.exists():
+        return pd.DataFrame(columns=["ticker", "index_name", "net_assets", "premium_pct", "synthetic"]).set_index("ticker")
+    df = pd.read_parquet(path)
+    df["ticker"] = df["ticker"].astype(str)
+    df["index_key"] = df["index_name"].map(lambda x: _norm(x) if isinstance(x, str) else None)
+    return df.set_index("ticker")
+
+
+def etf_metrics(ticker: str) -> dict:
+    """후보 비교 지표 (시세 스냅샷으로 계산, SNAPSHOT_DATE 기준). 과거 수치이며 미래 성과를 뜻하지 않는다."""
+    s = etf_close_series(ticker).dropna().astype(float)
+    if s.empty:
+        return {"history_days": 0}
+    out: dict = {"history_days": len(s)}
+    for label, period in (("return_3m_pct", "3M"), ("return_1y_pct", "1Y")):
+        base = s[s.index <= period_start(period)]
+        out[label] = round((s.iloc[-1] / base.iloc[-1] - 1) * 100, 2) if not base.empty else None
+    daily = s.pct_change().dropna().tail(DRAWDOWN_WINDOW)
+    out["volatility_1y_pct"] = round(float(daily.std() * (252 ** 0.5) * 100), 2) if len(daily) >= 120 else None
+    ind = compute_indicators(s)
+    out["drawdown_52w_pct"] = round(ind["drawdown"] * 100, 2)
+    out["trend"] = ("insufficient_history" if ind["ma200"] is None
+                    else "above_ma200" if ind["close"] >= ind["ma200"] else "below_ma200")
+    px = load_etf_prices()
+    v = px[px["ticker"] == ticker].tail(20)
+    out["avg_amount_20d_100m_krw"] = round(float((v["close"] * v["volume"]).mean()) / 1e8, 1)  # 20일 평균 거래대금(억 원)
+    return out
+
+
+def _role_mask(etfs: pd.DataFrame, meta: pd.DataFrame, role: str) -> pd.Series:
+    rule = ETF_ROLES[role]
     names = etfs["name"].map(_norm)
-    mask = pd.Series(True, index=etfs.index)
-    for w in words:
-        mask &= names.str.contains(re.escape(w), regex=True)
-    hit = etfs[mask].sort_values("MarCap", ascending=False)
+    mask = pd.Series(False, index=etfs.index)
+    for k in rule.get("name", ()):
+        mask |= names.str.contains(re.escape(_norm(k)), regex=True)
+    if rule.get("index"):
+        keys = etfs["ticker"].map(meta["index_key"]) if not meta.empty else pd.Series(None, index=etfs.index)
+        mask |= keys.isin([_norm(k) for k in rule["index"]])
+    return mask
+
+
+def search_etfs_data(keyword: str = "", top_n: int = 5, pension_only: bool = True, role: str | None = None) -> dict:
+    """연금 계좌에서 살 수 있는 국내 ETF 후보를 찾고 비교 지표를 붙인다.
+
+    - role이 있으면 ETF_ROLES 규칙(역할별 고정 키워드·기초지수)으로, 없으면 이름 검색어로 찾는다.
+    - 순자산 큰 순으로 top_n개. 후보마다 기초지수·순자산·괴리율·합성 여부(공공데이터포털 스냅샷),
+      3개월·1년 수익률·변동성·52주 고점 대비 낙폭·200일선·거래대금(시세 스냅샷 계산), 보유 여부·같은 기초지수 보유 여부,
+      총보수(ETF 문서가 있을 때만, 없으면 "미확인")를 붙인다.
+    """
+    if role and role not in ETF_ROLES:
+        raise ValueError(f"지원하지 않는 role: {role} (가능: {', '.join(ETF_ROLES)})")
+    if not role and not keyword.strip():
+        raise ValueError("keyword나 role 중 하나는 필요합니다")
+    etfs = load_etf_list()
+    meta = load_etf_meta()
+    if role:
+        mask = _role_mask(etfs, meta, role)
+        basis = f"역할 '{role}' 규칙({ETF_ROLES[role]['desc']})"
+    else:
+        names = etfs["name"].map(_norm)
+        mask = pd.Series(True, index=etfs.index)
+        for w in [_norm(w) for w in re.split(r"[\s,]+", keyword) if w]:
+            mask &= names.str.contains(re.escape(w), regex=True)
+        basis = f"종목명에 '{keyword}' 포함"
+    hit = etfs[mask].copy()
+    hit["net_assets"] = hit["ticker"].map(meta["net_assets"]) if not meta.empty else None
+    hit["sort_key"] = hit["net_assets"].fillna(hit["MarCap"] * 1e8)
+    hit = hit.sort_values("sort_key", ascending=False)
 
     excluded: dict[str, int] = {}
-    held = set(load_portfolio()["ticker"])
+    pf = load_portfolio()
+    held = set(pf["ticker"])
+    held_index = {}
+    for t, n in zip(pf["ticker"], pf["name"]):
+        if t in meta.index and isinstance(meta.at[t, "index_key"], str):
+            held_index.setdefault(meta.at[t, "index_key"], []).append(n)
     docs = load_etf_docs_meta()
+    want_class = ETF_ROLES[role]["asset_class"] if role else None
     rows = []
     for r in hit.itertuples(index=False):
         j = judge_eligibility(r.name)
@@ -994,35 +1081,51 @@ def search_etfs_data(keyword: str, top_n: int = 5, pension_only: bool = True) ->
             for reason in j["reasons"]:
                 excluded[reason["rule"]] = excluded.get(reason["rule"], 0) + 1
             continue
+        if want_class and j.get("asset_class") != want_class:
+            continue
+        m = meta.loc[r.ticker] if r.ticker in meta.index else None
         lc = last_close(r.ticker)
+        d = docs.get(r.ticker)
+        index_key = m["index_key"] if m is not None else None
         row = {
             "ticker": r.ticker, "name": r.name, "asset_class": j.get("asset_class"),
-            "close": int(lc[0]) if lc else None, "marcap_100m_krw": int(r.MarCap),
+            "close": int(lc[0]) if lc else None,
             "held": r.ticker in held,  # 내 포트폴리오 보유 여부
+            "index_name": m["index_name"] if m is not None else "미확인",
+            "net_assets_100m_krw": int(round(m["net_assets"] / 1e8)) if m is not None and pd.notna(m["net_assets"]) else None,
+            "premium_pct": float(m["premium_pct"]) if m is not None and pd.notna(m["premium_pct"]) else None,
+            "synthetic": bool(m["synthetic"]) if m is not None else None,
+            "same_index_held": [n for n in held_index.get(index_key, []) if n != r.name] if index_key else [],
+            "total_fee": d.get("총보수") if d else "미확인",
+            **etf_metrics(r.ticker),
         }
-        d = docs.get(r.ticker)
         if d:
             row["doc"] = {k: d.get(k) for k in ("기초지수", "자산유형", "총보수", "환헤지", "doc_id")}
         else:
-            row["doc"] = "ETF 문서 없음: 기초지수·전략·보수 확인 못 함 (이름으로 추측하지 말 것)"
+            row["doc"] = "미확인"  # 기초지수(공식)는 index_name에 있음. 전략·총보수 정보 없음. 표기 규칙은 시스템 프롬프트
         rows.append(row)
         if len(rows) >= top_n:
             break
     return {
-        "as_of": SNAPSHOT_DATE.isoformat(), "keyword": keyword, "pension_only": pension_only,
-        "results": rows, "excluded_by_reason": excluded, "sort": "시가총액(억 원) 내림차순",
+        "as_of": SNAPSHOT_DATE.isoformat(), "keyword": keyword, "role": role, "pension_only": pension_only,
+        "selection_basis": f"{basis} · 연금 계좌에서 살 수 있는 상품만(레버리지·인버스·해외 상장 제외) · 순자산 큰 순 상위 {top_n}개",
+        "metrics_basis": (f"{SNAPSHOT_DATE.isoformat()} 종가 기준. 기초지수·순자산·괴리율(종가÷NAV−1)은 공공데이터포털 증권상품시세정보, "
+                          "수익률·변동성(연환산)·낙폭·거래대금은 시세 스냅샷으로 계산한 과거 값. 총보수는 ETF 문서가 있는 상품만."),
+        "results": rows, "excluded_by_reason": excluded, "sort": "순자산 내림차순",
     }
 
 
 @tool
-def search_etfs(keyword: str, top_n: int = 5) -> str:
-    """국내(KRX) 상장 ETF를 이름 검색어로 찾는다. 퇴직연금 계좌에서 살 수 없는 ETF(레버리지·인버스 등)는 뺀다.
+def search_etfs(keyword: str = "", top_n: int = 5, role: str | None = None) -> str:
+    """연금 계좌에서 살 수 있는 국내(KRX) 상장 ETF 후보를 찾고 비교 지표를 붙인다 (레버리지·인버스 등 불가 상품은 뺀다).
 
-    예: "나스닥100", "S&P500", "200", "반도체", "배당다우존스". 시가총액 순으로 top_n개를 돌려준다.
-    결과마다 held(내 포트폴리오 보유 여부)와 doc(ETF 문서의 기초지수·자산유형·총보수, 문서가 없으면 확인 못 함)가 붙는다.
-    check_pension_eligibility가 불가로 판정한 상품의 대체 상품(같은 기초지수)을 찾을 때 그 결과의 alternative_query를 넣는다.
+    - keyword: 종목명 검색어. 예: "나스닥100", "S&P500", "반도체", "배당다우존스". 불가 판정 상품의 대체 상품은 alternative_query를 넣는다.
+    - role: 자산군·역할로 후보를 찾을 때 (추천·선택지 질문). "현금성" | "국고채" | "채권혼합" | "TDF" | "미국대표지수" | "국내대표지수".
+      "안전자산 추천"이면 안전자산 역할(현금성·국고채·채권혼합·TDF) 중 질문에 맞는 것을 하나씩 부른다.
+    순자산 큰 순으로 top_n개. 결과마다 selection_basis(선정 기준), 기초지수·순자산·괴리율·합성 여부, 3개월·1년 수익률, 연 변동성,
+    52주 고점 대비 낙폭, 200일선, 20일 평균 거래대금, held(보유 여부), same_index_held(같은 기초지수 보유 종목), total_fee(없으면 "미확인").
     """
-    return json.dumps(search_etfs_data(keyword, top_n=top_n), ensure_ascii=False)
+    return json.dumps(search_etfs_data(keyword, top_n=top_n, role=role), ensure_ascii=False, default=str)
 
 
 TOOLS = [
