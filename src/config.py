@@ -27,10 +27,16 @@ DATA_DIR = ROOT / "data"
 MARKET_DIR = DATA_DIR / "market"
 DOCS_DIR = DATA_DIR / "docs"
 PORTFOLIO_CSV = DATA_DIR / "portfolio.csv"
-CHROMA_PERSIST_DIR = Path(os.getenv("CHROMA_PERSIST_DIR", ROOT / "chroma_db"))
+CHROMA_PERSIST_DIR = Path(os.getenv("CHROMA_PERSIST_DIR") or ROOT / "chroma_db")  # .env에 빈 값이면 기본 경로
 
 # ── 규제 판정 ──
 RISK_ASSET_LIMIT = 0.70  # 시행규칙 제10조 제1항
+# 70% 한도 계산에서 빠지는 안전자산 판정 키워드 (ETF 이름 기준).
+# 근거: 시행령 제25조(원리금보장), 감독규정 제11조 제1항(채권형·채권혼합형 5호, 적격 TDF 9호 등).
+# 그 밖의 ETF(주식형·원자재·커버드콜 등)는 위험자산으로 본다.
+SAFE_ASSET_KEYWORDS: tuple[str, ...] = (
+    "머니마켓", "MMF", "채권혼합", "채혼합", "TDF", "단기채", "국고채", "국채", "회사채", "채권", "CD금리", "KOFR",
+)
 
 # ── 리밸런싱 기준값 (CLAUDE.md §6 확정값) ──
 REBALANCE_BAND_PP = 5  # ① 목표 비중 밴드 ±5%p

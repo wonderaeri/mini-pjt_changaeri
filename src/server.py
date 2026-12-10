@@ -1,4 +1,36 @@
-"""FastAPI 서버 — POST /query.
+"""FastAPI 서버: POST /query (CLAUDE.md §3).
 
-구현 예정 — CLAUDE.md 참고.
+실행: uvicorn src.server:app --port 8000
+LangSmith 트레이스는 .env의 LANGSMITH_TRACING=true, LANGSMITH_API_KEY가 있으면 자동으로 켜진다.
 """
+
+from __future__ import annotations
+
+import logging
+import os
+
+from fastapi import FastAPI, HTTPException
+from fastapi.concurrency import run_in_threadpool
+
+from src import config  # noqa: F401  (.env 로딩을 LangChain import보다 먼저)
+from src.agent import run
+from src.schemas import QueryRequest, QueryResponse
+
+log = logging.getLogger("pension_navi")
+
+app = FastAPI(title="연금 내비", description="퇴직연금 Agentic RAG 어시스턴트", version="0.1.0")
+
+
+@app.get("/health")
+def health() -> dict:
+    tracing = os.getenv("LANGSMITH_TRACING", "").lower() == "true" and bool(os.getenv("LANGSMITH_API_KEY"))
+    return {"status": "ok", "snapshot_date": config.SNAPSHOT_DATE.isoformat(), "langsmith": tracing}
+
+
+@app.post("/query", response_model=QueryResponse)
+async def query(req: QueryRequest) -> QueryResponse:
+    try:
+        return await run_in_threadpool(run, req.question)
+    except Exception as e:  # 에이전트 내부 오류는 500으로 감싸고 로그만 남긴다
+        log.exception("query failed")
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: 처리 중 오류가 발생했습니다") from e

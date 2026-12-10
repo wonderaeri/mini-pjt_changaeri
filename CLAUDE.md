@@ -13,7 +13,7 @@
 | 언어 | Python 3.14 | |
 | 에이전트 | LangGraph + LangChain | ReAct, Plan-Execute, interrupt, Store |
 | LLM | AWS Bedrock · `ChatBedrockConverse` (`langchain-aws`) | `region_name="us-east-1"`, `temperature=0`. 모델 ID는 환경변수(`LLM_MODEL`, `JUDGE_MODEL`)로 교체 |
-| 임베딩 | AWS Bedrock · `BedrockEmbeddings` (`langchain-aws`) | 한국어 지원 모델. 모델 ID는 환경변수 `EMBEDDING_MODEL` (구현 단계에서 결정) |
+| 임베딩 | AWS Bedrock · `BedrockEmbeddings` (`langchain-aws`) | `amazon.titan-embed-text-v2:0` (다국어, 1024차원). 환경변수 `EMBEDDING_MODEL` |
 | 벡터 DB | Chroma (로컬 persist) | |
 | 키워드 검색 | BM25 (`rank_bm25`, 한국어 토크나이저 `kiwipiepy`) | 하이브리드 검색용 |
 | 리랭커 | `BAAI/bge-reranker-v2-m3` (로컬, `sentence-transformers`) | 약 2.3GB, 첫 실행 때 내려받음. CPU 추론이라 질의당 수 초 걸릴 수 있음 |
@@ -242,5 +242,10 @@ README는 다음 섹션을 반드시 포함한다: 무엇을 푸나 / 활용한 
 
 ---
 
-## 9. 미정 사항
-- Bedrock 모델 ID (`LLM_MODEL`, `JUDGE_MODEL`, `EMBEDDING_MODEL`) → 구현 단계에서 결정
+## 9. 모델 결정 (2026-12-10)
+교육용 키는 IAM 정책으로 호출할 수 있는 모델이 제한되어 있다 (Opus·Fable 계열, Cohere 임베딩은 AccessDenied). 허용된 모델 중에서 골랐다.
+- `LLM_MODEL` = `us.anthropic.claude-sonnet-5-5`: 도구 7종 선택과 한국어 답변 품질, 평가 반복 비용·속도의 균형
+- `JUDGE_MODEL` = `us.anthropic.claude-sonnet-4-6`: 에이전트와 다른 모델을 써서 자기 답변 편애(self-preference)를 줄임
+- `EMBEDDING_MODEL` = `amazon.titan-embed-text-v2:0`: 허용된 임베딩 중 유일한 다국어(한국어) 모델
+- 호출 가능 확인: Haiku 4.5·5.5, Sonnet 4.6·5·5.5 (us/global 프로파일), Titan Embed v2
+- Sonnet 5.5는 `temperature`를 지원하지 않아 `temperature=0`이 무시된다 (경고만 출력). 답변 문장은 실행마다 조금 달라질 수 있으므로, 재현성은 스냅샷 데이터와 도구가 계산한 숫자로 확보한다. 평가 통과 판정도 문장 일치가 아니라 traits·수치 기준으로 한다.

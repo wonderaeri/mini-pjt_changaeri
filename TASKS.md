@@ -9,18 +9,19 @@
 ## Phase 1 · 최소 경로 (walking skeleton)
 목표: 질문 하나 → 도구 하나 → 구조화된 답변이 `POST /query`로 나오는 한 경로. 경로는 **"내 연금 수익률 알려줘" → `get_portfolio` → 답변**으로 고정한다. RAG·가드레일·다른 도구는 아직 붙이지 않는다.
 
-- [ ] **1-1. 환경 점검과 Bedrock 모델 결정.** `.venv` 재설치가 끝났는지 확인하고, `LLM_MODEL`·`EMBEDDING_MODEL`을 정해 `.env`와 `.env.example`(키 이름만)에 넣는다. CLAUDE.md §9도 갱신한다.
+- [x] **1-1. 환경 점검과 Bedrock 모델 결정.** `.venv` 재설치가 끝났는지 확인하고, `LLM_MODEL`·`EMBEDDING_MODEL`을 정해 `.env`와 `.env.example`(키 이름만)에 넣는다. CLAUDE.md §9도 갱신한다.
   - 확인: `python -c "from langchain_aws import ChatBedrockConverse; ..."`로 "안녕" 호출 1회 응답이 오고, 임베딩 1건의 벡터 차원이 출력된다.
-- [ ] **1-2. 공통 데이터 로더.** 포트폴리오 CSV, ETF 시세, 종목 메타(위험/안전 분류 포함)를 읽는 함수를 만든다. 모든 시세는 `SNAPSHOT_DATE`까지 자른다. `get_portfolio`와 `check_rebalancing_signals`가 같이 쓴다.
+- [x] **1-2. 공통 데이터 로더.** 포트폴리오 CSV, ETF 시세, 종목 메타(위험/안전 분류 포함)를 읽는 함수를 만든다. 모든 시세는 `SNAPSHOT_DATE`까지 자른다. `get_portfolio`와 `check_rebalancing_signals`가 같이 쓴다.
   - 확인: 로더로 15종목이 모두 읽히고, 각 종목의 마지막 시세 날짜가 2026-12-09 이하다.
-- [ ] **1-3. `get_portfolio` 도구.** 종목별·전체 평가금액, 평가손익, 수익률, 위험/안전 비중을 pandas로 계산한다.
+- [x] **1-3. `get_portfolio` 도구.** 종목별·전체 평가금액, 평가손익, 수익률, 위험/안전 비중을 pandas로 계산한다.
   - 확인: `pytest tests/test_portfolio.py` 통과. 전체 위험자산 비중이 SERVICE.md의 **77.88%**와 일치한다.
-- [ ] **1-4. `schemas.py`.** `QueryRequest`, `QueryResponse(answer, contexts[{doc_id,text}], trace[{step,input,output}])` Pydantic 모델을 만든다 (CLAUDE.md §3 그대로).
+- [x] **1-4. `schemas.py`.** `QueryRequest`, `QueryResponse(answer, contexts[{doc_id,text}], trace[{step,input,output}])` Pydantic 모델을 만든다 (CLAUDE.md §3 그대로).
   - 확인: 예시 JSON을 `QueryResponse.model_validate()`에 넣으면 통과하고, 필드가 하나 빠지면 오류가 난다.
-- [ ] **1-5. `agent.py` 최소 ReAct 그래프.** LangGraph에 도구 1개(`get_portfolio`)를 바인딩한다. 도구 결과는 `contexts`에 `tool:get_portfolio`로, 단계는 `trace`에 담는다. 시스템 프롬프트에는 기준일 표기만 넣는다.
+- [x] **1-5. `agent.py` 최소 ReAct 그래프.** LangGraph에 도구 1개(`get_portfolio`)를 바인딩한다. 도구 결과는 `contexts`에 `tool:get_portfolio`로, 단계는 `trace`에 담는다. 시스템 프롬프트에는 기준일 표기만 넣는다.
   - 확인: 파이썬에서 `run("내 연금 수익률 알려줘")`를 호출하면 답변에 "2026-12-09"와 77.88%가 나오고, `contexts`에 `tool:get_portfolio`가 있다.
-- [ ] **1-6. `server.py` + LangSmith.** `POST /query`를 만들고 `LANGSMITH_*` 환경변수로 트레이스를 연결한다.
+- [x] **1-6. `server.py` + LangSmith.** `POST /query`를 만들고 `LANGSMITH_*` 환경변수로 트레이스를 연결한다.
   - 확인: `uvicorn src.server:app` 실행 후 curl로 질문하면 1-5와 같은 JSON이 오고, LangSmith 프로젝트에 트레이스 1건이 보인다.
+  - 진행 (2026-12-10): `/query` 응답 확인 완료. LangSmith 프로젝트 `pension-navi`에 트레이스 확인 완료 (run 7개: 에이전트 → 모델 → get_portfolio → 모델). Windows Git Bash에서 curl `-d`로 한글을 넘기면 깨지므로 `--data-binary @q.json`(UTF-8 파일)으로 보낸다.
 
 ## Phase 2 · 평가 세트 (Day 8 미완료분)
 - [ ] **2-1. `test_queries.csv` 작성 (18건 내외).** 비율은 positive 40%, negative 20%, edge 25%, guardrail 15%다. CLAUDE.md §5 커버리지를 지킨다:
