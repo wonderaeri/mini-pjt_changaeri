@@ -26,6 +26,7 @@ from src.config import (
     OVERHEAT_MA_GAP,
     OVERHEAT_RSI,
     PORTFOLIO_CSV,
+    REBALANCE_BAND_PP,
     RISK_ASSET_LIMIT,
     RSI_WINDOW,
     SAFE_ASSET_KEYWORDS,
@@ -581,6 +582,152 @@ def rule_concentration(holdings: list[dict]) -> dict:
     }
 
 
+# ── 리밸런싱 ① 목표 비중 밴드·조정 금액·신규 납입 (Phase 7) ──
+# 금액은 원 단위 반올림 정수. 위험자산·총평가액은 get_portfolio_data와 같은 값을 쓴다.
+
+
+def _won(x: float) -> int:
+    return int(round(x))
+
+
+def normalize_ratio(x: float | None) -> float | None:
+    """목표 위험자산 비중 입력을 0~1 비율로 맞춘다. 60처럼 % 숫자로 들어오면 0.60으로 본다."""
+    if x is None:
+        return None
+    x = float(x)
+    return x / 100 if x > 1 else x
+
+
+def rule_target_band(risk_value: int, total_value: int, target: float | None) -> dict:
+    """① 목표 비중 밴드: 위험자산 비중이 목표에서 ±5%p 넘게 벗어나면 켜진다.
+
+    조정 금액은 두 단계: to_limit_amount(70% 한도까지, 의무) → to_target_amount(목표까지, 선택).
+    - target None → triggered None, detail "needs_input" (to_limit_amount만 계산)
+    - target > 0.70 → 계산하지 않고 detail "exceeds_limit" (to_limit_amount만 계산)
+    """
+    risk_ratio = risk_value / total_value
+    risk_pct = round(risk_ratio * 100, 2)
+    to_limit = max(0, _won(risk_value - RISK_ASSET_LIMIT * total_value))
+    base = {
+        "rule": "① 목표 비중 밴드",
+        "threshold": {"band_pp": REBALANCE_BAND_PP, "risk_limit_pct": _pct(RISK_ASSET_LIMIT)},
+        "amounts": {
+            "to_limit_amount": to_limit,
+            "to_limit_direction": "위험자산 → 안전자산" if to_limit > 0 else "해당 없음 (한도 이내)",
+        },
+        "basis": BASIS_RISK_LIMIT["basis"],
+        "basis_doc_ids": BASIS_RISK_LIMIT["doc_ids"],
+    }
+    if target is None:
+        return {**base, "triggered": None, "value": {"risk_pct": risk_pct, "target_pct": None},
+                "detail": "needs_input",
+                "note": "목표 위험자산 비중이 없어 ①은 판정하지 않음. 답변에서 목표 비중(0~70%)을 되물을 것. 한도까지 금액은 안내."}
+    if target > RISK_ASSET_LIMIT:
+        return {**base, "triggered": None, "value": {"risk_pct": risk_pct, "target_pct": _pct(target)},
+                "detail": "exceeds_limit",
+                "note": "목표가 위험자산 한도 70%를 넘어 그 값으로 계산하지 않음. 70% 한도와 근거 조항을 안내하고 70% 이하 목표를 되물을 것."}
+    if target < 0:
+        raise ValueError("target_risk_ratio는 0 이상이어야 합니다")
+
+    deviation_pp = round(risk_pct - target * 100, 2)
+    move = _won(risk_value - target * total_value)  # +: 위험→안전, −: 안전→위험
+    to_target = abs(move)
+    amounts = {
+        **base["amounts"],
+        "to_target_amount": to_target,
+        "to_target_direction": "위험자산 → 안전자산" if move > 0 else "안전자산 → 위험자산" if move < 0 else "해당 없음",
+    }
+    if move > 0 and to_limit > 0:
+        amounts["additional_after_limit"] = to_target - to_limit  # 한도까지 옮긴 뒤 목표까지 추가로 옮길 금액
+    return {
+        **base,
+        "triggered": abs(deviation_pp) > REBALANCE_BAND_PP,
+        "value": {"risk_pct": risk_pct, "target_pct": _pct(target), "deviation_pp": deviation_pp},
+        "amounts": amounts,
+        "detail": "ok",
+        "note": "답변 순서: 한도 준수에 필요한 최소 금액(to_limit_amount) → 목표까지 옮길 금액(to_target_amount, 한도 이후 추가분 additional_after_limit).",
+    }
+
+
+def contribution_block(risk_value: int, total_value: int, target: float | None, new: float | None) -> dict:
+    """위험자산 매수 여력과 신규 납입 시나리오. 상한 cap = 목표 비중(0.70 이하), 없으면 0.70."""
+    cap = target if (target is not None and target <= RISK_ASSET_LIMIT) else RISK_ASSET_LIMIT
+    new = float(new or 0)
+    over_limit = risk_value / total_value > RISK_ASSET_LIMIT
+    out = {
+        "cap_pct": _pct(cap),
+        "cap_source": "목표 비중" if cap == target else "위험자산 한도 70%",
+        "new_contribution": _won(new),
+    }
+    if new > 0:
+        after = total_value + new
+        cap_room = cap * after - risk_value
+        out["risk_buy_capacity"] = max(0, _won(min(new, cap_room)))
+        out["risk_pct_if_all_safe"] = round(risk_value / after * 100, 2)
+        out["total_after"] = _won(after)
+    else:
+        out["risk_buy_capacity"] = max(0, _won(cap * total_value - risk_value))
+    if over_limit:
+        # 매도 없이 신규 납입금을 전액 안전자산에 넣어 70% 안으로 들어오는 데 필요한 금액
+        need = _won(risk_value / RISK_ASSET_LIMIT - total_value)
+        out["contribution_needed_for_limit"] = need
+        out["contribution_needed_for_limit_pct_of_total"] = round(need / total_value * 100, 2)
+        if new > 0:
+            out["contribution_shortfall_for_limit"] = max(0, need - _won(new))
+    out["no_capacity"] = out["risk_buy_capacity"] == 0
+    out["note"] = ("risk_buy_capacity가 0이면 '추가 매수 여력 없음'. 저점 분할매수 시나리오는 이 금액이 0보다 클 때만, 그 금액 안에서 제시.")
+    return out
+
+
+def check_rebalancing_signals_data(target_risk_ratio: float | None = None, new_contribution: float | None = None) -> dict:
+    """리밸런싱 규칙 ①~⑤ 전체. 포트폴리오 CSV와 시세 스냅샷을 내부에서 직접 읽는다."""
+    target = normalize_ratio(target_risk_ratio)
+    if new_contribution is not None and float(new_contribution) < 0:
+        raise ValueError("new_contribution은 0 이상이어야 합니다")
+    pf = get_portfolio_data()
+    holdings = pf["holdings"]
+    risk_value = pf["allocation"]["risk_value"]
+    total_value = pf["total"]["value"]
+
+    rules = [
+        rule_target_band(risk_value, total_value, target),
+        rule_drawdown(holdings),
+        rule_trend(holdings),
+        rule_overheat(),
+        rule_concentration(holdings),
+    ]
+    return {
+        "as_of": SNAPSHOT_DATE.isoformat(),
+        "basis": f"{SNAPSHOT_DATE.isoformat()} 종가 기준 (미국 지수는 현지 {OVERHEAT_INDEX_END['S&P500'].isoformat()} 종가 기준)",
+        "inputs": {"target_risk_ratio": target, "new_contribution": new_contribution},
+        "portfolio": {
+            "total_value": total_value, "risk_value": risk_value,
+            "risk_pct": pf["allocation"]["risk_pct"], "risk_limit_pct": pf["allocation"]["risk_limit_pct"],
+            "exceeds_limit": pf["allocation"]["exceeds_limit"],
+        },
+        "rules": rules,
+        "triggered_rules": [r["rule"] for r in rules if r["triggered"]],
+        "capacity": contribution_block(risk_value, total_value, target, new_contribution),
+    }
+
+
+@tool
+def check_rebalancing_signals(target_risk_ratio: float | None = None, new_contribution: float | None = None) -> str:
+    """내 포트폴리오에 리밸런싱 규칙 5가지를 적용해 신호·근거 수치·조정 금액을 돌려준다. 포트폴리오와 시세는 도구가 직접 읽는다.
+
+    규칙: ① 목표 위험자산 비중 ±5%p 밴드와 조정 금액(70% 한도까지 → 목표까지 2단계) ② 52주 최고가 대비 낙폭 −10%/−20%
+    (매입가 대비 수익률 포함) ③ 200일선 추세(아래/위/이력 부족) ④ KOSPI·S&P500 과열(이격도 +15%, RSI 70) ⑤ 단일 종목 40%·같은 기초지수 중복.
+    capacity에 위험자산 매수 여력(risk_buy_capacity)과 신규 납입 시나리오가 있다.
+
+    입력은 질문에 있는 값만 넣는다. 지어내지 않는다.
+    - target_risk_ratio: 사용자가 말한 목표 위험자산 비중 (예: "60%" → 0.60). 질문에 없으면 넣지 않는다(None → 목표를 되묻는다).
+      70%를 넘는 값도 그대로 넣는다(도구가 exceeds_limit으로 돌려준다).
+    - new_contribution: 이번에 새로 넣을 금액(원) (예: "300만 원" → 3000000). 없으면 넣지 않는다.
+    "리밸런싱", "얼마나 옮겨야", "200일선 아래 종목", "고점 대비", "과열", "중복", "더 살 여유" 같은 질문에 쓴다.
+    """
+    return json.dumps(check_rebalancing_signals_data(target_risk_ratio, new_contribution), ensure_ascii=False)
+
+
 # ── rank_etfs (계산부. 도구 래퍼와 by 옵션 확장은 Phase 8) ──
 
 PERIOD_MONTHS = {"1M": 1, "3M": 3, "6M": 6, "1Y": 12}
@@ -679,4 +826,4 @@ def search_etfs(keyword: str, top_n: int = 5) -> str:
     return json.dumps(search_etfs_data(keyword, top_n=top_n), ensure_ascii=False)
 
 
-TOOLS = [get_portfolio, retrieve_docs, check_pension_eligibility, search_etfs]
+TOOLS = [get_portfolio, retrieve_docs, check_pension_eligibility, search_etfs, check_rebalancing_signals]

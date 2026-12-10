@@ -80,12 +80,15 @@
   - 결과: `pytest tests/test_rebalancing.py` 14건 통과 (지표 4, ② 3, ③ 3, ④ 2, ⑤ 2). ④ KOSPI는 이격도 −19.13%·RSI 49.35, S&P500은 현지 12-08 기준 −1.54%·43.59로 둘 다 꺼짐 (고점 대비 −42.17%, −7.19%). ⑤ 단일 종목 최대는 KODEX 미국S&P500 18.02%로 40% 미만이고, 중복은 KOSPI200 계열 3종(RISE 200·RISE 200위클리커버드콜·KODEX 200미국채혼합50, 합 22.99%)과 **NASDAQ-100 계열 2종**(KODEX 미국나스닥100·RISE 미국테크100데일리고정커버드콜, 합 17.94%). 기초지수 계열은 ETF 문서 front-matter `기초지수_계열`에서 읽는다. 규칙 함수(`rule_drawdown`·`rule_trend`·`rule_overheat`·`rule_concentration`)는 Phase 7에서 `check_rebalancing_signals`로 조립한다.
 
 ## Phase 7 · 리밸런싱 ① (목표 비중·금액·신규 납입)
-- [ ] **7-1. 목표 비중 밴드와 2단계 금액.** `target_risk_ratio`의 None/정상/0.70 초과 분기를 만들고, `to_limit_amount`·`to_target_amount`를 계산한다.
+- [x] **7-1. 목표 비중 밴드와 2단계 금액.** `target_risk_ratio`의 None/정상/0.70 초과 분기를 만들고, `to_limit_amount`·`to_target_amount`를 계산한다.
   - 확인: 목표 0.60이면 ① 켜짐과 두 금액이 나오고, None이면 `needs_input`, 0.80이면 `exceeds_limit`이다. 금액은 손계산과 원 단위로 일치한다.
-- [ ] **7-2. 신규 납입과 매수 여력.** `new_contribution`, `risk_buy_capacity`, 전액 안전자산 투입 시 비중, 한도 진입에 필요한 납입액을 계산한다.
+  - 결과: `rule_target_band` — 목표 60%: 켜짐(+17.88%p), 한도까지 4,697,339원 → 목표까지 10,656,302원(한도 이후 추가 5,958,963원). None은 `needs_input`, 0.80은 `exceeds_limit`이며 두 경우 모두 한도까지 금액은 함께 돌려준다(E02·E03 traits). 60처럼 % 숫자로 들어오면 0.60으로 맞춘다. 목표가 현재보다 높으면 방향을 "안전자산 → 위험자산"으로 표시한다.
+- [x] **7-2. 신규 납입과 매수 여력.** `new_contribution`, `risk_buy_capacity`, 전액 안전자산 투입 시 비중, 한도 진입에 필요한 납입액을 계산한다.
   - 확인: 납입 0이면 여력 0이고, 한도 진입 필요 납입액이 총평가액의 약 11.3%다. 납입 300만 원 케이스도 손계산과 일치한다.
-- [ ] **7-3. 도구 조립과 반환 스키마.** 규칙별 `{rule, triggered, value, threshold, detail}` 목록과 금액 블록으로 `check_rebalancing_signals`를 완성한다.
+  - 결과: `contribution_block` — 납입 없음: 여력 0원, 한도 진입 필요 납입액 6,710,484원(총평가액의 11.26%). 목표 60% + 300만 원: 여력 0원, 전액 안전자산 투입 시 74.15%, 한도까지 부족분 3,710,484원. 여력이 양수인 경우는 가상 값으로 손계산 검증(위험 50/총 100/목표 60%: 여력 10, 신규 20 → 20, 신규 40 → 34).
+- [x] **7-3. 도구 조립과 반환 스키마.** 규칙별 `{rule, triggered, value, threshold, detail}` 목록과 금액 블록으로 `check_rebalancing_signals`를 완성한다.
   - 확인: 에이전트 없이 함수 단독 호출 결과가 JSON 직렬화되고, 5개 규칙이 모두 들어 있다.
+  - 결과: `check_rebalancing_signals(target_risk_ratio, new_contribution)` 도구를 에이전트에 연결했다. 반환: `rules`(①~⑤, 각각 rule·triggered·value·threshold·detail), `triggered_rules`, `capacity`, `portfolio`. `pytest tests/test_rebalancing.py` 25건 통과(전체 61건). 프롬프트에 리밸런싱 답변 규칙(금액 2단계 순서, needs_input·exceeds_limit 되묻기, 수익/손실 구간, 여력 0이면 분할매수 미제시, 이력 부족 분리)을 넣었다. 평가 `--ids P03,P04,E02,E03,P08`: 규칙 검사 5/5 통과, 도구·수치 정확도 100% (`evaluation/runs/20261210-133952_phase7.json`). 질의당 16~51초이며, 질문이 좁아도 규칙 5개를 모두 풀어 쓰느라 답변이 1,700~2,100자로 길다 → 8-4에서 줄인다.
 
 ## Phase 8 · 나머지 도구와 대표 시나리오 통합
 - [ ] **8-1. `rank_etfs`, `screen_stocks`, `search_etfs` 완성.** 기간은 `SNAPSHOT_DATE` 기준으로 계산한다. `rank_etfs`는 `pension_only`(기본 켬)로 5-1 판정 함수를 써서 연금 불가 ETF를 뺀다.
@@ -141,4 +144,6 @@ Phase 1~11의 작업은 시간이 초과되더라도 자르지 않고 모두 수
 - **.env의 빈 값이 기본값을 덮어씀 (Phase 1·4):** `RERANKER_MODEL=`처럼 키만 있고 값이 비면 `os.getenv(key, default)`가 빈 문자열을 돌려줘 리랭커 로딩이 실패함. → `os.getenv(key) or default`로 바꿈 (CHROMA_PERSIST_DIR, AWS_REGION도 같은 처리).
 - **병렬 도구 호출에서 Chroma 오류 (Phase 5):** 에이전트가 `retrieve_docs`를 한 번에 두 번 부르자 `Could not connect to tenant default_tenant`로 실패. 질의마다 `PersistentClient`를 새로 만들던 것이 스레드끼리 겹친 탓. → 클라이언트를 잠금 아래 한 번만 만들어 재사용하고, BM25·리랭커 초기화도 같은 잠금으로 감쌈.
 - **'선물'이 들어간 이름을 모두 막을지 (Phase 5):** 운용사 자료에는 "종목명에 선물이 표기된 선물형 ETF도 파생형이라 불가"라는 문장이 있음. 하지만 골드선물·국채선물 같은 다른 선물 ETF는 상품별로 연금 가능 여부를 확인하지 못해 이름 규칙에는 넣지 않고, 확인된 롱숏 선물만 '숏'으로 잡음 (SERVICE.md 규칙 ② 범위 유지).
+- **금액을 만 단위로 바꿔 씀 (Phase 7):** 도구는 6,710,484를 줬는데 답변이 "671만 484원"으로 써서 수치 검사에 실패. 값은 맞지만 채점 규칙(원 단위 표기)과 다름. → 프롬프트에 "금액은 쉼표 원 단위 그대로, 만·억 단위로 바꾸지 않음"을 넣어 해결. 평가기를 느슨하게 고치는 대신 표기를 고정함.
+- **같은 질문인데 기준값을 빼먹는 실행이 있음 (Phase 7):** P03이 한 번은 "±5%p 밴드"를 쓰고 다음 실행에선 뺌 (temperature 미지원). → "규칙마다 기준값과 실제 값을 함께 쓴다"를 프롬프트에 명시. 같은 케이스를 여러 번 돌려 봐야 프롬프트 빈틈이 드러남.
 - **교육용 키의 모델 제한 (Phase 1):** Opus·Fable·Cohere 임베딩은 AccessDenied. Sonnet 5.5는 temperature를 무시해 답변 문장이 실행마다 달라짐 → 평가는 문장 대신 수치·traits로 판정.

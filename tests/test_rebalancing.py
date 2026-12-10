@@ -1,19 +1,26 @@
-"""리밸런싱 규칙 ②~⑤와 시세 지표 단위 테스트 (규칙별로 따로).
+"""리밸런싱 규칙 ①~⑤와 시세 지표 단위 테스트 (규칙별로 따로).
 
 합성 시계열로 지표 계산식을 먼저 검증하고, 샘플 포트폴리오·기준일(2026-12-09) 스냅샷으로 규칙 결과를 검증한다.
 """
+
+import json
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from src.tools import (
+    check_rebalancing_signals,
+    check_rebalancing_signals_data,
     compute_indicators,
+    contribution_block,
     get_portfolio_data,
     load_index_prices,
+    normalize_ratio,
     rule_concentration,
     rule_drawdown,
     rule_overheat,
+    rule_target_band,
     rule_trend,
 )
 
@@ -152,3 +159,106 @@ def test_rule5_kospi200_duplicate(holdings):
     assert "NASDAQ-100" in groups
     # 기초지수가 없거나 확인 못 한 상품(머니마켓, 0190C0)은 중복 판정에서 빠진다
     assert "해당 없음" not in groups and "확인 못 함" not in groups
+
+
+# ── 7-1. 규칙 ① 목표 비중 밴드와 2단계 금액 ──
+# 손계산: 위험자산 46,410,080원, 총평가액 59,589,630원
+#   한도까지 = 46,410,080 − 0.70 × 59,589,630 = 4,697,339
+#   목표 60%까지 = 46,410,080 − 0.60 × 59,589,630 = 10,656,302 (한도 이후 추가 5,958,963)
+
+RISK, TOTAL = 46_410_080, 59_589_630
+
+
+def test_sample_totals_match_hand_calc():
+    pf = check_rebalancing_signals_data()["portfolio"]
+    assert (pf["risk_value"], pf["total_value"], pf["risk_pct"]) == (RISK, TOTAL, 77.88)
+
+
+def test_rule1_target_60_two_amounts():
+    r = rule_target_band(RISK, TOTAL, 0.60)
+    assert r["triggered"] is True and r["detail"] == "ok"
+    assert r["value"]["deviation_pp"] == 17.88
+    a = r["amounts"]
+    assert a["to_limit_amount"] == 4_697_339
+    assert a["to_target_amount"] == 10_656_302
+    assert a["additional_after_limit"] == 5_958_963
+    assert a["to_target_direction"] == "위험자산 → 안전자산"
+
+
+def test_rule1_none_needs_input_but_limit_amount():
+    r = rule_target_band(RISK, TOTAL, None)
+    assert r["triggered"] is None and r["detail"] == "needs_input"
+    assert r["amounts"] == {"to_limit_amount": 4_697_339, "to_limit_direction": "위험자산 → 안전자산"}
+
+
+def test_rule1_over_70_exceeds_limit_not_calculated():
+    r = rule_target_band(RISK, TOTAL, 0.80)
+    assert r["triggered"] is None and r["detail"] == "exceeds_limit"
+    assert "to_target_amount" not in r["amounts"]
+    assert r["amounts"]["to_limit_amount"] == 4_697_339
+    assert "시행규칙 제10조 제1항" in r["basis"]
+
+
+def test_rule1_within_band_not_triggered_and_reverse_direction():
+    # 위험 52%, 목표 55% → 차이 −3%p (밴드 안), 안전 → 위험 방향
+    r = rule_target_band(52, 100, 0.55)
+    assert r["triggered"] is False
+    assert r["amounts"]["to_limit_amount"] == 0
+    assert r["amounts"]["to_target_direction"] == "안전자산 → 위험자산"
+    assert "additional_after_limit" not in r["amounts"]
+
+
+def test_normalize_ratio_accepts_percent_number():
+    assert normalize_ratio(60) == 0.60
+    assert normalize_ratio(0.6) == 0.6
+    assert normalize_ratio(None) is None
+
+
+# ── 7-2. 신규 납입과 매수 여력 ──
+
+
+def test_capacity_zero_without_contribution_over_limit():
+    c = contribution_block(RISK, TOTAL, None, None)
+    assert c["risk_buy_capacity"] == 0 and c["no_capacity"] is True
+    assert c["contribution_needed_for_limit"] == 6_710_484  # 46,410,080 / 0.70 − 59,589,630
+    assert c["contribution_needed_for_limit_pct_of_total"] == pytest.approx(11.3, abs=0.05)
+
+
+def test_contribution_3m_with_target_60():
+    c = contribution_block(RISK, TOTAL, 0.60, 3_000_000)
+    assert c["cap_pct"] == 60.0
+    assert c["risk_buy_capacity"] == 0  # min(300만, 0.6 × 62,589,630 − 46,410,080 < 0) → 0
+    assert c["risk_pct_if_all_safe"] == 74.15  # 46,410,080 / 62,589,630
+    assert c["contribution_shortfall_for_limit"] == 3_710_484
+
+
+def test_capacity_positive_case_hand_calc():
+    # 위험 50, 총 100, 목표 60%: 여력 = 0.6×100 − 50 = 10
+    assert contribution_block(50, 100, 0.60, None)["risk_buy_capacity"] == 10
+    # 신규 20: min(20, 0.6×120 − 50 = 22) = 20 / 신규 40: min(40, 0.6×140 − 50 = 34) = 34
+    assert contribution_block(50, 100, 0.60, 20)["risk_buy_capacity"] == 20
+    assert contribution_block(50, 100, 0.60, 40)["risk_buy_capacity"] == 34
+    # 목표가 없으면 상한 70%
+    c = contribution_block(50, 100, None, None)
+    assert c["cap_pct"] == 70.0 and c["risk_buy_capacity"] == 20
+    assert "contribution_needed_for_limit" not in c  # 한도 이내
+
+
+# ── 7-3. 도구 조립과 반환 스키마 ──
+
+
+def test_tool_returns_five_rules_json():
+    d = json.loads(check_rebalancing_signals.invoke({"target_risk_ratio": 0.6}))
+    assert len(d["rules"]) == 5
+    for r in d["rules"]:
+        assert {"rule", "triggered", "value", "threshold", "detail"} <= set(r)
+    assert [r["rule"][0] for r in d["rules"]] == ["①", "②", "③", "④", "⑤"]
+    assert d["triggered_rules"] == ["① 목표 비중 밴드", "② 고점 대비 낙폭", "③ 추세 필터 (200일선)", "⑤ 집중도·중복"]
+    assert d["as_of"] == "2026-12-09"
+
+
+def test_tool_without_inputs_runs_other_rules():
+    d = check_rebalancing_signals_data()
+    assert d["rules"][0]["detail"] == "needs_input"
+    assert all(r["triggered"] is not None for r in d["rules"][1:])
+    json.dumps(d, ensure_ascii=False)
