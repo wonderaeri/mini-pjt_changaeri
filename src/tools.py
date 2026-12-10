@@ -134,6 +134,7 @@ def get_portfolio_data() -> dict:
             "safe_pct": round(100 - risk_pct, 2),
             "risk_limit_pct": round(RISK_ASSET_LIMIT * 100, 2),
             "exceeds_limit": risk_value / total_value > RISK_ASSET_LIMIT,
+            "excess_pp": round(risk_pct - RISK_ASSET_LIMIT * 100, 2),  # 한도 대비 차이 (+면 초과)
         },
     }
 
@@ -704,6 +705,7 @@ def check_rebalancing_signals_data(target_risk_ratio: float | None = None, new_c
             "total_value": total_value, "risk_value": risk_value,
             "risk_pct": pf["allocation"]["risk_pct"], "risk_limit_pct": pf["allocation"]["risk_limit_pct"],
             "exceeds_limit": pf["allocation"]["exceeds_limit"],
+            "excess_pp": pf["allocation"]["excess_pp"],
         },
         "rules": rules,
         "triggered_rules": [r["rule"] for r in rules if r["triggered"]],

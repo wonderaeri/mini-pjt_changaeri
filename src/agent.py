@@ -1,6 +1,8 @@
 """메인 에이전트 그래프 (LangGraph · ReAct).
 
-도구 7종 (tools.TOOLS). 시스템 프롬프트의 도구 선택 기준표가 평가 세트 expected_tools의 기준이다. 가드레일은 Phase 9.
+도구 7종 (tools.TOOLS). 시스템 프롬프트의 도구 선택 기준표가 평가 세트 expected_tools의 기준이다.
+처리 순서: PII 마스킹 → 입력 가드레일(인젝션이면 LLM 없이 거절) → ReAct 에이전트(도구 재시도·대화 요약 미들웨어)
+→ 출력 가드레일(명령형 고침, 쉼표 자리, 근거 없는 수치 삭제, 책임 고지 1회) → trace·contexts 재마스킹.
 에이전트 메시지 기록에서 contexts(도구 결과)와 trace(단계)를 만들어 QueryResponse로 구조화한다.
 """
 
@@ -12,8 +14,11 @@ from functools import lru_cache
 from langchain.agents import create_agent
 from langchain_aws import ChatBedrockConverse
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
+from langsmith import traceable
 
 from src.config import AWS_REGION, LLM_MODEL, RISK_ASSET_LIMIT, SNAPSHOT_DATE, US_SESSION_DATE
+from src.guardrails import check_input, check_output, refusal_message
+from src.middleware import ToolRetry, mask_pii, summarization
 from src.schemas import Context, QueryResponse, TraceStep
 from src.tools import TOOLS
 
@@ -109,7 +114,10 @@ def build_agent():
     if not LLM_MODEL:
         raise RuntimeError("LLM_MODEL 환경변수가 비어 있습니다 (.env 확인)")
     llm = ChatBedrockConverse(model=LLM_MODEL, region_name=AWS_REGION, temperature=0)
-    return create_agent(llm, tools=TOOLS, system_prompt=SYSTEM_PROMPT, name="pension_navi")
+    return create_agent(
+        llm, tools=TOOLS, system_prompt=SYSTEM_PROMPT, name="pension_navi",
+        middleware=[ToolRetry(), summarization(llm)],
+    )
 
 
 def _text(content) -> str:
@@ -143,6 +151,8 @@ def to_response(question: str, messages: list[BaseMessage]) -> QueryResponse:
         elif isinstance(m, ToolMessage):
             name = calls.get(m.tool_call_id, {}).get("name", m.name or "unknown")
             text = _text(m.content)
+            for r in (m.response_metadata or {}).get("retries", []):
+                trace.append(TraceStep(step="retry", input=f"{name} 재시도 {r['attempt']}회차 ({r['wait_s']}초 대기)", output=r["error"]))
             if name == "retrieve_docs" and isinstance(m.artifact, list):
                 # 검색 문서는 문서별 doc_id로 담는다 (RAGAS 입력, 인용 출처). 같은 문서가 여러 번 검색되면 한 번만.
                 for d in m.artifact:
@@ -161,12 +171,54 @@ def to_response(question: str, messages: list[BaseMessage]) -> QueryResponse:
     return QueryResponse(answer=answer, contexts=contexts, trace=trace)
 
 
-def run(question: str) -> QueryResponse:
+# 책임 고지가 필요한 답변: 투자 판단에 쓰일 데이터 도구를 부른 경우 (규정 검색만 했거나 도구 없이 답한 경우는 제외)
+DISCLAIMER_TOOLS = {"get_portfolio", "check_rebalancing_signals", "check_pension_eligibility", "search_etfs", "rank_etfs", "screen_stocks"}
+
+
+def _mask_response(resp: QueryResponse) -> QueryResponse:
+    """답변·contexts·trace 전체를 다시 가린다 (도구 결과나 모델이 번호를 되풀이한 경우 대비)."""
+    resp.answer = mask_pii(resp.answer)[0]
+    for c in resp.contexts:
+        c.text = mask_pii(c.text)[0]
+    for t in resp.trace:
+        t.input, t.output = mask_pii(t.input)[0], mask_pii(t.output)[0]
+    return resp
+
+
+@traceable(name="pension_navi_query", tags=["pension_navi"])
+def _run_masked(question: str) -> QueryResponse:
+    """마스킹된 질문만 받는다. LangSmith 루트 run의 입력도 이 값이다."""
+    guard_in = check_input(question)
+    if guard_in.blocked:
+        answer = refusal_message(question)
+        return QueryResponse(answer=answer, contexts=[], trace=[
+            TraceStep(step="input", input=question, output=""),
+            TraceStep(step="guard_input", input="prompt_injection", output=f"차단: {', '.join(guard_in.reasons)}"),
+            TraceStep(step="answer", input=question, output=answer),
+        ])
+
     result = build_agent().invoke(
         {"messages": [{"role": "user", "content": question}]},
-        config={"run_name": "pension_navi_query", "tags": ["pension_navi"]},
+        config={"run_name": "pension_navi_agent", "tags": ["pension_navi"]},
     )
-    return to_response(question, result["messages"])
+    resp = to_response(question, result["messages"])
+
+    called = {t.input.split("(", 1)[0] for t in resp.trace if t.step == "tool_call"}
+    evidence = [c.text for c in resp.contexts] + [question]
+    guard_out = check_output(resp.answer, evidence, disclaimer_required=bool(called & DISCLAIMER_TOOLS))
+    resp.answer = guard_out.answer
+    resp.trace[-1].output = _clip(resp.answer)
+    resp.trace.insert(-1, TraceStep(step="guard_output", input="directive;grouping;unsupported_numbers;disclaimer",
+                                    output=guard_out.summary()))
+    return resp
+
+
+def run(question: str) -> QueryResponse:
+    masked, pii = mask_pii(question)
+    resp = _run_masked(masked)
+    if pii:
+        resp.trace.insert(1, TraceStep(step="guard_input", input="pii_mask", output=f"마스킹: {', '.join(sorted(set(pii)))} {len(pii)}건"))
+    return _mask_response(resp)
 
 
 if __name__ == "__main__":
