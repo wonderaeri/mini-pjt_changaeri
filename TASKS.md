@@ -2,7 +2,7 @@
 
 > 기준 문서: [SERVICE.md](SERVICE.md) (무엇을), [CLAUDE.md](CLAUDE.md) (어떻게). 작업 하나는 30분~1시간 크기로 잡았다.
 > 각 작업의 `확인:` 줄이 완료 기준이다. 확인이 통과하면 체크한다.
-> 현재 상태 (2026-12-10): `config.py`는 작성됨. 나머지 `src/*.py`는 빈 파일이다. 시세 스냅샷(`data/market/*.parquet`), 규정 문서 13건, 뉴스 원본(`_raw_2026-12-09.jsonl`), `portfolio.csv`는 준비됨. `test_queries.csv`는 헤더만 있고, ETF 문서는 아직 없다.
+> 현재 상태 (2026-12-10 오후): Phase 1~7 완료. 에이전트 도구 5종 연결됨 (`get_portfolio`, `retrieve_docs`, `check_pension_eligibility`, `search_etfs`, `check_rebalancing_signals`). `rank_etfs`는 계산부(`rank_etfs_data`)만 있고 도구 래퍼와 `screen_stocks`는 Phase 8. `guardrails.py`·`middleware.py`는 Phase 9. 테스트 61건 통과. 다음 작업: Phase 8.
 
 ---
 
