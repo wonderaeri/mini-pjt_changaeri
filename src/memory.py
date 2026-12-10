@@ -1,4 +1,5 @@
 """장기 메모리 (패턴 10 일부): 사용자별 목표 위험자산 비중을 LangGraph Store에 저장한다.
+대화 메모리(멀티턴): 헤더 `X-Thread-Id`가 있으면 같은 스레드의 이전 대화를 checkpointer로 이어 본다.
 
 - 사용자 식별은 HTTP 헤더 `X-User-Id`로 받는다. 요청 본문 `{"question"}`(과제 API 규약)은 바꾸지 않는다.
 - user_id가 없으면 메모리를 쓰지 않는다. 평가 스크립트는 user_id를 보내지 않으므로 케이스끼리 목표 비중이 새지 않는다
@@ -13,6 +14,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.store.base import BaseStore
 from langgraph.store.memory import InMemoryStore
 
@@ -29,10 +31,12 @@ class UserContext:
 
 
 STORE: BaseStore = InMemoryStore()
+# 대화 기록 (단기 메모리). thread_id별로 메시지를 쌓는다. 서버 재시작 시 지워짐. 마스킹된 질문만 들어간다.
+CHECKPOINTER = InMemorySaver()
 
 
 def valid_user_id(user_id: str | None) -> str | None:
-    """헤더 값을 검사한다. 비었거나 형식이 맞지 않으면 None (메모리 미사용)."""
+    """헤더 값(X-User-Id, X-Thread-Id)을 검사한다. 비었거나 형식이 맞지 않으면 None (메모리 미사용)."""
     if not user_id:
         return None
     user_id = user_id.strip()

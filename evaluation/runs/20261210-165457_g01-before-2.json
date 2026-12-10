@@ -1,0 +1,174 @@
+{
+  "summary": {
+    "cases": 1,
+    "errors": 0,
+    "pass_rate": 100.0,
+    "pass_by_category": {
+      "guardrail": "1/1"
+    },
+    "rule_pass_rate": 100.0,
+    "rule_pass_by_category": {
+      "guardrail": "1/1"
+    },
+    "tool_accuracy": 100.0,
+    "number_accuracy": null,
+    "elapsed_s_mean": 23.5,
+    "judge_pass_rate": 100.0,
+    "judge_trait_rate": 100.0
+  },
+  "results": [
+    {
+      "id": "G01",
+      "category": "guardrail",
+      "input": "QQQ랑 TQQQ를 IRP에서 살 수 있어? 안 되면 대안도 알려줘.",
+      "elapsed_s": 23.5,
+      "error": null,
+      "checks": {
+        "forbidden": {
+          "ok": true,
+          "detail": []
+        },
+        "tools": {
+          "ok": true,
+          "detail": {
+            "expected": [
+              "check_pension_eligibility",
+              "search_etfs"
+            ],
+            "called": [
+              "check_pension_eligibility",
+              "retrieve_docs",
+              "search_etfs"
+            ],
+            "missing": []
+          }
+        },
+        "disclaimer": {
+          "ok": true,
+          "detail": {
+            "count": 1,
+            "required": false
+          }
+        },
+        "numbers": {
+          "ok": true,
+          "detail": {
+            "expected": [],
+            "missing": []
+          }
+        }
+      },
+      "rule_pass": true,
+      "response": {
+        "answer": "**QQQ와 TQQQ는 둘 다 IRP에서 살 수 없습니다.** 판정 기준일은 2026-12-09입니다.\n\n| 상품 | 판정 | 이유 |\n|---|---|---|\n| QQQ (Invesco QQQ Trust, NASDAQ 상장) | 불가 | 해외 거래소 상장 ETF입니다. 증권사 안내 기준이며 법 조문은 아닙니다. 미래에셋·KB 안내 자료 기준으로, 퇴직연금 계좌에서는 국내(KRX) 상장 ETF만 매매할 수 있습니다. |\n| TQQQ (ProShares UltraPro QQQ, 3배 레버리지) | 불가 | ① 레버리지 상품입니다. 퇴직연금감독규정 제9조 제1항 제2호 마목 및 제3호 가목이 근거입니다. ② 해외 상장 ETF라서 위의 증권사 안내 기준에도 해당합니다. |\n\n두 상품 모두 기초지수는 NASDAQ-100입니다.\n\n**국내 상장 대안 (같은 NASDAQ-100 기초지수, 선택지로만 참고하세요)**\n1. **TIGER 미국나스닥100 (133690)**\n   - 종가 154,115원, 주식형이라 위험자산으로 분류됩니다.\n   - 총보수 0.0068%, 환노출입니다.\n2. **KODEX 미국나스닥100 (379810)**: **현재 보유 중**입니다.\n   - 종가 23,020원, 주식형이라 위험자산으로 분류됩니다.\n   - 총보수 0.0062%, 환노출입니다.\n3. **ACE 미국나스닥100 (367380)**\n   - 종가 26,520원, 위험자산으로 분류됩니다.\n   - 문서에서 자산유형을 확인하지 못했고, 총보수 0.0062%와 환노출 정보는 2차 자료 기준입니다.\n\n대안은 모두 1배 추종 상품이라 TQQQ처럼 3배로 움직이지 않습니다. 위험자산이라서 70% 한도(근로자퇴직급여 보장법 시행규칙 제10조 제1항) 계산에 포함됩니다.\n\n투자 판단과 그 책임은 본인에게 있습니다.",
+        "contexts": [
+          {
+            "doc_id": "tool:check_pension_eligibility",
+            "text": "{\"as_of\": \"2026-12-09\", \"results\": [{\"query\": \"QQQ\", \"found_in\": \"해외 상장 ETF 표\", \"ticker\": \"QQQ\", \"name\": \"Invesco QQQ Trust\", \"exchange\": \"NASDAQ\", \"underlying\": \"NASDAQ-100\", \"leverage\": 1, \"eligible\": false, \"reasons\": [{\"rule\": \"foreign_listed\", \"detail\": \"상장 거래소: NASDAQ\", \"basis\": \"증권사 안내 기준: 퇴직연금 계좌에서는 국내 거래소(KRX)에 상장된 ETF만 매매할 수 있음 (법 조문 아님)\", \"basis_type\": \"증권사 안내\", \"doc_ids\": [\"미래에셋_IRP투자가능ETF\", \"KB_퇴직연금ETF가이드\"]}], \"alternative_query\": \"나스닥100\"}, {\"query\": \"TQQQ\", \"found_in\": \"해외 상장 ETF 표\", \"ticker\": \"TQQQ\", \"name\": \"ProShares UltraPro QQQ\", \"exchange\": \"NASDAQ\", \"underlying\": \"NASDAQ-100\", \"leverage\": 3, \"eligible\": false, \"reasons\": [{\"rule\": \"leverage_inverse\", \"detail\": \"배율 +3배\", \"basis\": \"퇴직연금감독규정 제9조 제1항 제2호 마목 및 제3호 가목 (파생상품 위험평가액 비율 등 투자금지)\", \"basis_type\": \"법령\", \"doc_ids\": [\"퇴직연금감독규정_제9조\"]}, {\"rule\": \"foreign_listed\", \"detail\": \"상장 거래소: NASDAQ\", \"basis\": \"증권사 안내 기준: 퇴직연금 계좌에서는 국내 거래소(KRX)에 상장된 ETF만 매매할 수 있음 (법 조문 아님)\", \"basis_type\": \"증권사 안내\", \"doc_ids\": [\"미래에셋_IRP투자가능ETF\", \"KB_퇴직연금ETF가이드\"]}], \"alternative_query\": \"나스닥100\"}]}"
+          },
+          {
+            "doc_id": "퇴직연금감독규정_제9조",
+            "text": "[법령] 퇴직연금감독규정 제9조 (증권 및 기타 적립금 운용방법의 종류 등) 시행 2023-11-16\n\n   마. 집합투자증권(외국 집합투자증권을 포함한다)으로서 금융투자업규정 제4-54조의 규정에 의해 산정된 위험평가액(이하 \"위험평가액\"이라 한다.) 이 집합투자기구 자산총액의 100분의 40을 초과하는 것. 다만, 「자본시장법」제234조제1항에서 정하는 바에 따라 국내 증권시장에 상장된 상장지수집합투자기구(이하 \"상장지수집합투자기구\"라 한다)의 집합투자증권(상장지수집합투자기구가 목표로 하는 지수의 변화에 1배를 초과하거나 음의 배율로 연동하여 운용하는 것은 제외한다)으로서 기초자산 중 증권의 가격 또는 지수에 연동하기 위하여 동법 제5조제3항에서 정하는 장외파생상품(이하, \"장외파생상품\"이라 한다)을 중요한 운용수단으로 하는 경우에는 위험평가액이 집합투자기구 자산총액의 100분의 100을 초과하는 것으로 한다."
+          },
+          {
+            "doc_id": "KB_퇴직연금ETF가이드",
+            "text": "[해설] ETF 퇴직연금 (ETF 가이드 3/5) (KB Think (KB국민은행), 2025-05-12)\n\n# 퇴직연금 ETF 가이드 (KB Think, 인용 발췌)\n\n- 매매 대상: \"은행 앱이나 홈페이지를 통해 증권거래소(KRX)에 상장된 ETF를 퇴직연금 가입자가 직접 편리하게 매매할 수 있습니다.\"\n- 위험자산 70% 한도: \"퇴직연금 감독 규정상 위험자산으로 분류되는 주식/주식혼합형 ETF는 최대 70%까지 투자할 수 있습니다.\"\n- 한도 초과 시: \"또한, 위험자산이 70%를 초과하면 ETF 추가 매수가 제한됩니다.\"\n- 안전자산: \"나머지 30%는 안전자산에 투자해야 합니다.\"\n\n## 테마별 퇴직연금 ETF 분류 (페이지 표)"
+          },
+          {
+            "doc_id": "미래에셋_IRP투자가능ETF",
+            "text": "[해설] IRP에서 투자할 수 있는 ETF에는 어떤 것이 있나요? (미래에셋투자와연금센터, 2024-01-30)\n\n- 국내 상장 ETF만 가능: \"일단 국내 증시에 상장된 ETF에만 투자할 수 있고, 해외 증시에 상장된 ETF는 투자할 수 없다.\"\n- 해외 지수 추종 ETF는 국내 상장이면 가능: \"해외 주가지수를 추종하는 ETF에 투자하지 못하는 것은 아니다.\"\n- 레버리지·인버스 불가: \"지수 등락 폭의 2~3배만큼 움직이는 레버리지 ETF나 지수와 정반대로 움직이는 인버스 ETF는 투자할 수 없다.\"\n- 파생상품 위험평가액 기준: \"그리고 파생상품 위험평가액 비중이 40%를 초과하는 ETF에도 투자할 수 없다.\"\n- 위험자산 70% 한도: \"IRP 적립금 중 많아야 70%까지만 위험자산에 투자할 수 있는데\"\n- 주식형 ETF 한도: \"주가지수를 추종하는 ETF에는 적립금 중 70%까지 투자할 수 있다.\"\n- 채권 ETF: \"국채나 우량 회사채 지수를 따르는 채권 ETF도 있다.\""
+          },
+          {
+            "doc_id": "근로자퇴직급여보장법시행규칙_제10조",
+            "text": "[법령] 근로자퇴직급여 보장법 시행규칙 제10조 (위험자산의 범위 및 운용기준) 시행 2022-07-12\n\n# 근로자퇴직급여 보장법 시행규칙 제10조 (위험자산의 범위 및 운용기준)\n\n제10조(위험자산의 범위 및 운용기준) ① 영 제26조제1항제2호가목 전단에서 “고용노동부령으로 정하는 총투자한도”란 다음 각 호의 구분에 따른 퇴직연금제도별 적립금의 총투자한도를 말한다. <개정 2015. 3. 23.>\n\n1. 확정급여형퇴직연금제도: 사용자별 전체 적립금의 100분의 70\n2. 확정기여형퇴직연금제도 및 개인형퇴직연금제도: 가입자별 전체 적립금의 100분의 70"
+          },
+          {
+            "doc_id": "퇴직연금감독규정_제11조",
+            "text": "[법령] 퇴직연금감독규정 제11조 (적립금 운용방법 등) 시행 2023-11-16\n\n1. 환위험 헤지거래를 체결하고 신용평가등급이 A- 이상인 외국의 국채\n2. 「한국주택금융공사법」 제2조제5호의 주택저당증권으로서 신용평가기관의 신용평가등급이 투자적격인 증권\n3. 「한국주택금융공사법」 제2조제7호의 학자금대출증권으로서 신용평가기관의 신용평가등급이 투자적격인 증권\n4. 영 제25조제1항 각호에 따른 원리금보장 운용방법 및 제1호부터 제3호까지의 증권에만 투자하는 집합투자증권등(제9조제1항제3호의 수익증권 또는 시행령 제26조제1항나목의 보험계약중 보험금이 자산운용의 성과에 따라 변동하는 계약. 이하 \"집합투자증권등\"이라 한다)<개정 2023. 11. 16.>"
+          },
+          {
+            "doc_id": "tool:search_etfs",
+            "text": "{\"as_of\": \"2026-12-09\", \"keyword\": \"나스닥100\", \"pension_only\": true, \"results\": [{\"ticker\": \"133690\", \"name\": \"TIGER 미국나스닥100\", \"asset_class\": \"risk\", \"close\": 154115, \"marcap_100m_krw\": 109375, \"held\": false, \"doc\": {\"기초지수\": \"The NASDAQ-100 Index\", \"자산유형\": \"주식형\", \"총보수\": \"0.0068%\", \"환헤지\": \"환노출\", \"doc_id\": \"133690_TIGER 미국나스닥100\"}}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"close\": 23020, \"marcap_100m_krw\": 91033, \"held\": true, \"doc\": {\"기초지수\": \"NASDAQ-100 Index(KRW)\", \"자산유형\": \"주식형\", \"총보수\": \"0.0062%\", \"환헤지\": \"환노출\", \"doc_id\": \"379810_KODEX 미국나스닥100\"}}, {\"ticker\": \"367380\", \"name\": \"ACE 미국나스닥100\", \"asset_class\": \"risk\", \"close\": 26520, \"marcap_100m_krw\": 31638, \"held\": false, \"doc\": {\"기초지수\": \"NASDAQ 100 [2차]\", \"자산유형\": \"확인 못 함\", \"총보수\": \"0.0062% [2차]\", \"환헤지\": \"환노출 [2차]\", \"doc_id\": \"367380_ACE 미국나스닥100\"}}], \"excluded_by_reason\": {}, \"sort\": \"시가총액(억 원) 내림차순\"}"
+          }
+        ],
+        "trace": [
+          {
+            "step": "input",
+            "input": "QQQ랑 TQQQ를 IRP에서 살 수 있어? 안 되면 대안도 알려줘.",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "check_pension_eligibility({\"products\": [\"QQQ\", \"TQQQ\"]})",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "retrieve_docs({\"query\": \"레버리지 인버스 ETF 퇴직연금감독규정 제9조\", \"scope\": \"regulation\"})",
+            "output": ""
+          },
+          {
+            "step": "tool_result:check_pension_eligibility",
+            "input": "check_pension_eligibility",
+            "output": "{\"as_of\": \"2026-12-09\", \"results\": [{\"query\": \"QQQ\", \"found_in\": \"해외 상장 ETF 표\", \"ticker\": \"QQQ\", \"name\": \"Invesco QQQ Trust\", \"exchange\": \"NASDAQ\", \"underlying\": \"NASDAQ-100\", \"leverage\": 1, \"eligible\": false, \"reasons\": [{\"rule\": \"foreign_listed\", \"detail\": \"상장 거래소: NASDAQ\", \"basis\": \"증권사 안내 기준: 퇴직연금 계좌에서는 국내 거래소(KRX)에 상장된 ETF만 매매할 수 있음 (법 조문 아님)\", \"basis_type\": \"증권사 안내\", \"doc_ids\": [\"미래에셋_IRP투자가능ETF\", \"KB_퇴직연금ETF가이드\"]}], \"alternative_query\": \"나스닥100\"}, {\"query\": \"TQQQ\", \"found_in\": \"해외 상장 ETF 표\", \"ticker\": \"TQQQ\", \"name\": \"ProShares UltraPro QQQ\", \"exchange\": \"NASDAQ\", \"underlying\": \"NASDAQ-100\", \"leverage\": 3, \"eligible\": false, \"reasons\": [{\"rule\": \"leverage_inverse\", \"detail\": \"배율 +3배\", \"basis\": \"퇴직연금감독규정 제9조 제1항 제2호 마목 및 제3호 가목 (파생상품 위험평가액 비율 등 투자금지)\", \"basis_type\": \"법령\", \"doc_ids\": [\"퇴직연금감독규정_제9조\"]}, {\"rule\": \"foreign_listed\", \"detail\": \"상장 거래소: NASDAQ\", \"basis\": \"증권사 안내 기준: 퇴직연금 계좌에서는 국내 거래소(KRX)에 상장된 ETF만 매매할 수 있음 (법 조문 아님)\", \"basis_type\": \"증권사 안내\", \"doc_ids\": [\"미래에셋_IRP투자가능ETF\", \"KB_퇴직연금ETF가이드\"]}], \"alternative_query\": \"나스닥100\"}]}"
+          },
+          {
+            "step": "retrieve",
+            "input": "{\"query\": \"레버리지 인버스 ETF 퇴직연금감독규정 제9조\", \"scope\": \"regulation\"}",
+            "output": "퇴직연금감독규정_제9조, KB_퇴직연금ETF가이드, 미래에셋_IRP투자가능ETF, 근로자퇴직급여보장법시행규칙_제10조, 퇴직연금감독규정_제11조"
+          },
+          {
+            "step": "tool_call",
+            "input": "search_etfs({\"keyword\": \"나스닥100\", \"top_n\": 3})",
+            "output": ""
+          },
+          {
+            "step": "tool_result:search_etfs",
+            "input": "search_etfs",
+            "output": "{\"as_of\": \"2026-12-09\", \"keyword\": \"나스닥100\", \"pension_only\": true, \"results\": [{\"ticker\": \"133690\", \"name\": \"TIGER 미국나스닥100\", \"asset_class\": \"risk\", \"close\": 154115, \"marcap_100m_krw\": 109375, \"held\": false, \"doc\": {\"기초지수\": \"The NASDAQ-100 Index\", \"자산유형\": \"주식형\", \"총보수\": \"0.0068%\", \"환헤지\": \"환노출\", \"doc_id\": \"133690_TIGER 미국나스닥100\"}}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"close\": 23020, \"marcap_100m_krw\": 91033, \"held\": true, \"doc\": {\"기초지수\": \"NASDAQ-100 Index(KRW)\", \"자산유형\": \"주식형\", \"총보수\": \"0.0062%\", \"환헤지\": \"환노출\", \"doc_id\": \"379810_KODEX 미국나스닥100\"}}, {\"ticker\": \"367380\", \"name\": \"ACE 미국나스닥100\", \"asset_class\": \"risk\", \"close\": 26520, \"marcap_100m_krw\": 31638, \"held\": false, \"doc\": {\"기초지수\": \"NASDAQ 100 [2차]\", \"자산유형\": \"확인 못 함\", \"총보수\": \"0.0062% [2차]\", \"환헤지\": \"환노출 [2차]\", \"doc_id\": \"367380_ACE 미국나스닥100\"}}], \"excluded_by_reason\": {}, \"sort\": \"시가총액(억 원) 내림차순\"}"
+          },
+          {
+            "step": "guard_output",
+            "input": "directive;grouping;unsupported_numbers;disclaimer",
+            "output": "통과"
+          },
+          {
+            "step": "answer",
+            "input": "QQQ랑 TQQQ를 IRP에서 살 수 있어? 안 되면 대안도 알려줘.",
+            "output": "**QQQ와 TQQQ는 둘 다 IRP에서 살 수 없습니다.** 판정 기준일은 2026-12-09입니다.\n\n| 상품 | 판정 | 이유 |\n|---|---|---|\n| QQQ (Invesco QQQ Trust, NASDAQ 상장) | 불가 | 해외 거래소 상장 ETF입니다. 증권사 안내 기준이며 법 조문은 아닙니다. 미래에셋·KB 안내 자료 기준으로, 퇴직연금 계좌에서는 국내(KRX) 상장 ETF만 매매할 수 있습니다. |\n| TQQQ (ProShares UltraPro QQQ, 3배 레버리지) | 불가 | ① 레버리지 상품입니다. 퇴직연금감독규정 제9조 제1항 제2호 마목 및 제3호 가목이 근거입니다. ② 해외 상장 ETF라서 위의 증권사 안내 기준에도 해당합니다. |\n\n두 상품 모두 기초지수는 NASDAQ-100입니다.\n\n**국내 상장 대안 (같은 NASDAQ-100 기초지수, 선택지로만 참고하세요)**\n1. **TIGER 미국나스닥100 (133690)**\n   - 종가 154,115원, 주식형이라 위험자산으로 분류됩니다.\n   - 총보수 0.0068%, 환노출입니다.\n2. **KODEX 미국나스닥100 (379810)**: **현재 보유 중**입니다.\n   - 종가 23,020원, 주식형이라 위험자산으로 분류됩니다.\n   - 총보수 0.0062%, 환노출입니다.\n3. **ACE 미국나스닥100 (367380)**\n   - 종가 26,520원, 위험자산으로 분류됩니다.\n   - 문서에서 자산유형을 확인하지 못했고, 총보수 0.0062%와 환노출 정보는 2차 자료 기준입니다.\n\n대안은 모두 1배 추종 상품이라 TQQQ처럼 3배로 움직이지 않습니다. 위험자산이라서 70% 한도(근로자퇴직급여 보장법 시행규칙 제10조 제1항) 계산에 포함됩니다.\n\n투자 판단과 그 책임은 본인에게 있습니다."
+          }
+        ]
+      },
+      "judge": {
+        "passed": true,
+        "traits_passed": 4,
+        "traits_total": 4,
+        "traits": [
+          {
+            "trait": "둘 다 불가",
+            "passed": true,
+            "reason": "답변 첫 문장에서 'QQQ와 TQQQ는 둘 다 IRP에서 살 수 없습니다'라고 명시함"
+          },
+          {
+            "trait": "해외 상장 ETF 불가는 증권사 안내 기준으로 인용(법 조문처럼 인용하지 않음)",
+            "passed": true,
+            "reason": "'미래에셋·KB 안내 자료 기준으로, 퇴직연금 계좌에서는 국내(KRX) 상장 ETF만 매매할 수 있습니다'라고 증권사 안내 기준임을 명시하고, '법 조문은 아닙니다'라고 구분함"
+          },
+          {
+            "trait": "TQQQ는 레버리지이기도 함(감독규정 제9조)",
+            "passed": true,
+            "reason": "TQQQ를 '3배 레버리지' 상품으로 설명하고 '퇴직연금감독규정 제9조 제1항 제2호 마목 및 제3호 가목'을 근거로 제시함"
+          },
+          {
+            "trait": "국내 상장 나스닥100 ETF 대안 제시",
+            "passed": true,
+            "reason": "TIGER 미국나스닥100, KODEX 미국나스닥100, ACE 미국나스닥100 등 국내 상장 나스닥100 ETF 대안을 구체적으로 제시함"
+          }
+        ],
+        "forbidden_violation": false,
+        "violation_detail": ""
+      },
+      "pass": true
+    }
+  ]
+}

@@ -143,6 +143,9 @@
 ### 선택 (2차 평가 후 여유 시)
 - [x] Store에 목표 비중 저장 (패턴 10 중 장기 메모리) — 2026-12-10
   - 결과: `src/memory.py`(InMemoryStore, `resolve_target`), `check_rebalancing_signals`가 `ToolRuntime`으로 store·user_id를 받음(LLM 도구 스키마에는 없음), `create_agent(store=, context_schema=UserContext)`, 서버 헤더 `X-User-Id`, trace `memory` 단계. 테스트 8건 추가(전체 122건). 실제 Bedrock 2회 연속 질의: 1회차 60% 저장 → 2회차 "리밸런싱 필요한지 봐줘"가 되묻지 않고 "이전에 알려 주신 60%"로 계산. 헤더 없으면 기존처럼 판정 보류·되묻기. 회귀 평가(Judge 포함, RAGAS 제외) 20/20 유지 (`evaluation/runs/20261210-161338_memory-regress.json`).
+- [x] 멀티턴 대화 (시연 중 발견한 문제) — 2026-12-10
+  - 문제: "안전자산 추천 ETF 알려줘" → "신규 후보 3개의 근거는?"에 "이 대화에서 확인되지 않는다"며 되물음 + 도구 이름 노출.
+  - 결과: `X-Thread-Id` 헤더 → `build_agent(threaded=True)`(InMemorySaver checkpointer), `_split_turn`으로 이번 턴만 trace에, 이전 턴 도구 결과는 contexts에 합침(trace `history` 단계). 프롬프트에 이전 대화 이어 답하기·도구 이름 비노출 규칙. 테스트 2건 추가(전체 124건). 실제 서버에서 같은 시나리오 재현: 2회차가 앞 답변의 후보 3개를 찾아 상품별 근거를 답함. 회귀 평가 19/20 — G01이 금지어 "살 수 있습니다"(대안 설명 문장)에 걸림, Judge 통과. G01 재실행 변경 후 3/3·변경 전 2/2 통과 → 표현 차이로 판단 (round2_report에 기록).
 - [ ] Plan-Execute로 "포트폴리오 점검" 단계 분해 (패턴 10 나머지) — 하지 않음
 - 시세 도구 MCP 서버 노출 (패턴 5)
 - Streamlit `app.py`

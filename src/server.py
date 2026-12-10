@@ -37,6 +37,7 @@ def _warmup() -> None:
 
     _close_matrix(), load_etf_list(), load_index_prices(), load_etf_docs_meta()
     build_agent()
+    build_agent(threaded=True)
 
 
 @app.get("/health")
@@ -46,10 +47,12 @@ def health() -> dict:
 
 
 @app.post("/query", response_model=QueryResponse)
-async def query(req: QueryRequest, x_user_id: str | None = Header(default=None)) -> QueryResponse:
-    """본문은 과제 규약 그대로 {"question"}. X-User-Id 헤더를 보내면 목표 위험자산 비중을 기억한다 (장기 메모리)."""
+async def query(req: QueryRequest, x_user_id: str | None = Header(default=None),
+                x_thread_id: str | None = Header(default=None)) -> QueryResponse:
+    """본문은 과제 규약 그대로 {"question"}. X-User-Id 헤더를 보내면 목표 위험자산 비중을 기억한다 (장기 메모리).
+    X-Thread-Id 헤더를 보내면 같은 스레드의 이전 대화를 이어 본다 (멀티턴)."""
     try:
-        return await run_in_threadpool(run, req.question, x_user_id)
+        return await run_in_threadpool(run, req.question, x_user_id, x_thread_id)
     except Exception as e:  # 에이전트 내부 오류는 500으로 감싸고 로그만 남긴다
         log.exception("query failed")
         raise HTTPException(status_code=500, detail=f"{type(e).__name__}: 처리 중 오류가 발생했습니다") from e

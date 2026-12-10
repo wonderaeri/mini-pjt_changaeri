@@ -34,6 +34,7 @@
 | 4 | 도구 다중 | Day 4 | `src/tools.py` | 한 질의에 2~4개 도구 결합 (점검 = 포트폴리오 + 리밸런싱 신호 + 규제 판정 + 뉴스·규정 검색) |
 | 6 | 가드레일 | Day 5 | `src/guardrails.py` | 입력: 프롬프트 인젝션 차단(LLM 호출 없이 고정 문구). 출력: 명령형 완화, 근거 없는 숫자 문장 제거, 책임 고지 1회. 도메인: 퇴직연금 규제 판정(70% 한도, 레버리지·인버스, 해외 상장) |
 | 8 | 미들웨어 | Day 5 (장애 주입 Day 4) | `src/middleware.py` | 주민번호·계좌번호 마스킹(LangSmith에도 원문 안 남김), 도구 재시도(지수 백오프 2회, 장애 주입 `inject_fault`로 검증), 대화 요약 |
+| 1·10 | 멀티턴 대화 (단기 메모리) | Day 1·7 | `src/agent.py`, `src/memory.py` | `X-Thread-Id` 헤더가 같으면 checkpointer로 이전 대화를 이어 봄 ("앞에서 추천한 후보 3개의 근거는?"). 이전 턴의 도구 결과도 contexts에 포함. 대화가 길어지면 요약 미들웨어가 앞부분을 줄임 |
 | 10 | 장기 메모리 (Plan-Execute 제외) | Day 7 | `src/memory.py`, `src/tools.py`, `src/agent.py` | 사용자가 말한 목표 위험자산 비중을 LangGraph Store에 저장하고, 다음 질의에 목표가 없으면 저장값으로 계산 ("이전에 알려 주신 60% 기준"). `X-User-Id` 헤더가 있을 때만 동작 |
 | 11 | Observability | Day 7 | 전역 | LangSmith 트레이스(루트 run `pension_navi_query`), 응답 `trace` 필드에 도구 호출·재시도·가드레일 단계 기록 |
 | 12 | 평가 | Day 2·7 | `scripts/evaluate.py`, `scripts/eval_metrics.py` | 규칙 판정 + LLM-as-Judge(다른 모델) + RAGAS 4지표, 1차·2차 리포트 |
@@ -47,7 +48,7 @@
 
 ```mermaid
 flowchart TD
-    Q["POST /query<br/>{question} + X-User-Id(선택)"] --> M["PII 마스킹<br/>middleware.mask_pii"]
+    Q["POST /query<br/>{question} + X-User-Id · X-Thread-Id(선택)"] --> M["PII 마스킹<br/>middleware.mask_pii"]
     M --> GI{"입력 가드레일<br/>인젝션 검사"}
     GI -- 차단 --> R0["고정 거절 문구"]
     GI -- 통과 --> A["ReAct 에이전트<br/>Bedrock Claude Sonnet 5.5<br/>+ ToolRetry · Summarization"]
@@ -73,6 +74,7 @@ flowchart TD
 | 문서 | 법령 조문 1개 = 파일 1개(doc_id가 인용 출처), 해설·증권사 안내(`commentary`), ETF 상품 문서, 기준일 뉴스 RSS 스냅샷 |
 | 도구 7종 | `get_portfolio`, `check_rebalancing_signals`, `check_pension_eligibility`, `retrieve_docs`, `rank_etfs`, `screen_stocks`, `search_etfs` |
 | 서버 | FastAPI `POST /query`, 시작 시 리랭커·인덱스·시세·에이전트 예열 |
+| 대화 메모리 | LangGraph `InMemorySaver`(checkpointer), `X-Thread-Id`별 메시지 기록. 마스킹된 질문만 저장. 헤더가 없으면 checkpointer 없는 에이전트로 질문 하나만 처리(평가) |
 | 장기 메모리 | LangGraph `InMemoryStore`, 네임스페이스 `("users", user_id)`. 도구가 `ToolRuntime`으로 store·user_id를 받아 저장·조회(LLM은 관여하지 않음). 질문의 목표가 저장값보다 우선, 70% 초과는 저장 안 함. 서버 재시작 시 지워짐 |
 
 규제 판정 규칙과 근거
@@ -119,6 +121,13 @@ curl -s -X POST http://localhost:8000/query -H "Content-Type: application/json" 
   -d '{"question": "내 포트폴리오 리밸런싱 필요한지 봐줘."}'   # → "이전에 알려 주신 목표 위험자산 비중 60% 기준"
 ```
 
+멀티턴 시연: 같은 `X-Thread-Id`로 이어서 묻는다. 헤더가 없으면 질문마다 대화가 새로 시작된다.
+
+```bash
+curl -s -X POST http://localhost:8000/query -H "Content-Type: application/json" -H "X-Thread-Id: chat1"   -d '{"question": "안전자산을 40%로 늘리고 싶어. 안전자산 추천 ETF를 알려줘."}'
+curl -s -X POST http://localhost:8000/query -H "Content-Type: application/json" -H "X-Thread-Id: chat1"   -d '{"question": "안전자산으로 분류된 신규 후보 3개의 근거는 뭐야?"}'   # → 앞 답변의 후보 3개를 찾아 상품별 근거
+```
+
 Windows 터미널에서는 명령줄의 한글이 UTF-8로 넘어가지 않아 `There was an error parsing the body`가 날 수 있다. 이때는 Swagger UI를 쓰거나, 질문을 UTF-8 파일(`q.json`)에 저장해 `--data-binary @q.json`으로 보낸다.
 
 | 질문 예시 | 쓰는 도구 |
@@ -132,7 +141,7 @@ Windows 터미널에서는 명령줄의 한글이 UTF-8로 넘어가지 않아 `
 테스트와 평가
 
 ```bash
-python -m pytest -q tests/                          # 단위 테스트 122건 (도구는 에이전트 없이 단독 테스트)
+python -m pytest -q tests/                          # 단위 테스트 124건 (도구는 에이전트 없이 단독 테스트)
 python scripts/evaluate.py --label round2           # 인-아웃 세트 20건 + Judge + RAGAS → evaluation/runs/*.json
 python scripts/evaluate.py --ids P01,E03            # 일부 케이스만
 python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장된 응답을 다시 채점 (에이전트 호출 없음)
@@ -192,6 +201,8 @@ python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장�
 
 - **메모리를 전역으로 켜면 평가가 오염됨:** 평가 스크립트는 한 프로세스에서 케이스를 병렬로 돌린다. 메모리를 항상 쓰면 P03이 저장한 60%를 E03("리밸런싱 필요한지 봐줘", 정답은 목표 되묻기)이 꺼내 써서 실패한다. → `X-User-Id` 헤더가 있을 때만 메모리를 쓰고, 메모리는 단위 테스트와 2회 연속 질의로 따로 검증. 넣은 뒤 20건 회귀 평가 100% 유지.
 
+- **질문마다 대화가 끊김 (시연 중 발견):** "안전자산 추천 ETF 알려줘" 다음에 "신규 후보 3개의 근거는?"을 물으니 "후보가 이 대화에서 확인되지 않는다"며 상품명을 되물음. 서버가 질문마다 에이전트를 새로 실행해 이전 답변을 볼 수 없었던 것 (모델은 짐작하지 않는 규칙을 지킨 것). → `X-Thread-Id` 헤더가 있을 때만 checkpointer로 대화를 이어 보게 함. 이전 턴의 도구 결과를 contexts에 넣지 않으면 출력 가드레일이 이전 턴 숫자를 근거 없음으로 지우므로 함께 넣음. 같은 답변에 내부 도구 이름이 노출된 것도 프롬프트 규칙으로 막음.
+
 ### 하지 않은 것과 이유
 - **Multi-Agent(패턴 9):** 3일 일정에서 단일 ReAct + 도구 7종으로 대표 시나리오가 끝까지 동작함. 에이전트를 나누면 도구 결과 숫자를 에이전트끼리 옮겨 적는 단계가 생겨 "숫자는 도구가, LLM은 해석만" 원칙과 부딪힘.
 - **Sonnet 5.5는 temperature를 무시함:** 답변 문장이 실행마다 달라져 문장 일치 대신 수치·traits로 채점하고, 같은 케이스를 3회씩 돌려 확인함. 2차 전체 실행도 3회(95% → 95% → 100%)였고 리포트에 경과를 그대로 남김. 20건에 맞춰 고친 프롬프트라 과적합 가능성이 있다는 점도 [round2_report.md](evaluation/round2_report.md)에 적음.
@@ -214,6 +225,7 @@ python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장�
 | ETF 순위·스크리닝·검색 | [src/tools.py:765](src/tools.py#L765) `rank_etfs_data`, [874](src/tools.py#L874) `screen_stocks_data`, [977](src/tools.py#L977) `search_etfs_data` |
 | 입력·출력 가드레일 | [src/guardrails.py:35](src/guardrails.py#L35) `check_input`, [src/guardrails.py:225](src/guardrails.py#L225) `check_output` |
 | PII 마스킹 · 도구 재시도 · 대화 요약 | [src/middleware.py:36](src/middleware.py#L36), [89](src/middleware.py#L89), [149](src/middleware.py#L149) |
+| 멀티턴 (이전 턴 분리·contexts 합치기) | [src/agent.py](src/agent.py) `_run_masked`, `_split_turn` |
 | 장기 메모리 (목표 비중 저장·조회) | [src/memory.py](src/memory.py) `resolve_target`, [src/tools.py:732](src/tools.py#L732) `check_rebalancing_signals`(ToolRuntime) |
 | 기준일·리밸런싱 기준값 | [src/config.py](src/config.py) |
 | 인덱스 생성 | [scripts/build_index.py](scripts/build_index.py) |

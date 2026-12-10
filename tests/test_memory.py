@@ -101,3 +101,54 @@ def test_agent_injects_store_and_user_context():
     assert second["memory"]["source"] == "memory" and second["inputs"]["target_risk_ratio"] == 0.6
     anon = _tool_result(_agent(store, None).invoke(q, context=UserContext()))
     assert anon["rules"][0]["detail"] == "needs_input"
+
+
+# ── 대화 메모리 (멀티턴, X-Thread-Id) ──
+
+from langchain_core.tools import tool
+from langgraph.checkpoint.memory import InMemorySaver
+
+
+@tool
+def fake_recommend() -> str:
+    """테스트용: 안전자산 후보 3개."""
+    return json.dumps({"candidates": ["KODEX 국고채3년", "TIGER 단기채권액티브", "KODEX TDF2050액티브"], "fee_pct": 0.15},
+                      ensure_ascii=False)
+
+
+def _threaded_agent(store):
+    msgs = iter([
+        AIMessage(content="", tool_calls=[{"name": "fake_recommend", "args": {}, "id": "c1", "type": "tool_call"}]),
+        AIMessage(content="후보는 KODEX 국고채3년, TIGER 단기채권액티브, KODEX TDF2050액티브입니다 (총보수 0.15%)."),
+        AIMessage(content="앞에서 추천한 KODEX 국고채3년 등 3개는 총보수 0.15%이며 안전자산입니다."),
+    ])
+    return create_agent(FakeToolModel(messages=msgs), tools=[fake_recommend], store=store,
+                        context_schema=UserContext, checkpointer=InMemorySaver())
+
+
+def test_split_turn():
+    from langchain_core.messages import HumanMessage
+
+    from src.agent import _split_turn
+    m = [HumanMessage("a"), AIMessage("b"), HumanMessage("c"), AIMessage("d")]
+    prior, cur = _split_turn(m)
+    assert [x.content for x in prior] == ["a", "b"] and [x.content for x in cur] == ["c", "d"]
+    prior, cur = _split_turn(m[:2])  # 첫 턴: 이전 대화 없음
+    assert prior == [] and len(cur) == 2
+
+
+def test_thread_keeps_previous_turn(monkeypatch):
+    """같은 thread_id의 두 번째 질문은 이전 턴을 보고, 이전 도구 결과가 contexts에 들어가 숫자가 지워지지 않는다."""
+    import src.agent as agent_mod
+
+    fake = _threaded_agent(InMemoryStore())
+    monkeypatch.setattr(agent_mod, "build_agent", lambda threaded=False: fake)
+    agent_mod.run("안전자산 추천 ETF 알려줘", thread_id="t1")
+    second = agent_mod.run("신규 후보 3개의 근거는 뭐야?", thread_id="t1")
+
+    hist = [t for t in second.trace if t.step == "history"]
+    assert hist and "1턴" in hist[0].output
+    assert any(c.doc_id == "tool:fake_recommend" for c in second.contexts)   # 이전 턴 도구 결과
+    assert "0.15%" in second.answer                                           # 근거 있는 숫자라 출력 가드레일이 지우지 않음
+    # 이번 턴 trace에는 이전 턴의 도구 호출이 다시 찍히지 않는다
+    assert not [t for t in second.trace if t.step == "tool_call"]

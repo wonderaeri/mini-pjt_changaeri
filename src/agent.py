@@ -4,6 +4,7 @@
 처리 순서: PII 마스킹 → 입력 가드레일(인젝션이면 LLM 없이 거절) → ReAct 에이전트(도구 재시도·대화 요약 미들웨어)
 → 출력 가드레일(명령형 고침, 쉼표 자리, 근거 없는 수치 삭제, 책임 고지 1회) → trace·contexts 재마스킹.
 장기 메모리: user_id(헤더 X-User-Id)가 있으면 목표 위험자산 비중을 Store에 저장·재사용한다 (src/memory.py).
+대화 메모리: thread_id(헤더 X-Thread-Id)가 있으면 checkpointer로 같은 스레드의 이전 대화를 이어 본다. 없으면 질문 하나로 끝난다 (평가).
 에이전트 메시지 기록에서 contexts(도구 결과)와 trace(단계)를 만들어 QueryResponse로 구조화한다.
 """
 
@@ -14,12 +15,12 @@ from functools import lru_cache
 
 from langchain.agents import create_agent
 from langchain_aws import ChatBedrockConverse
-from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 from langsmith import traceable
 
 from src.config import AWS_REGION, LLM_MODEL, RISK_ASSET_LIMIT, SNAPSHOT_DATE, US_SESSION_DATE
 from src.guardrails import check_input, check_output, refusal_message
-from src.memory import STORE, UserContext, valid_user_id
+from src.memory import CHECKPOINTER, STORE, UserContext, valid_user_id
 from src.middleware import ToolRetry, mask_pii, summarization
 from src.schemas import Context, QueryResponse, TraceStep
 from src.tools import TOOLS
@@ -110,6 +111,8 @@ SYSTEM_PROMPT = f"""당신은 '연금 내비'입니다. 퇴직연금(DC형·IRP)
 
 ## 답변 형식과 길이
 - 한국어로, 핵심 숫자를 먼저 씁니다.
+- 이전 대화가 있으면 이어서 답합니다. "앞에서 추천한 상품", "그 3개", "신규 후보"처럼 앞 답변을 가리키면 이전 답변과 도구 결과에서 해당 상품을 찾아 씁니다. 판정·수치가 다시 필요하면 그 상품으로 도구를 다시 부릅니다. 이전 대화에서도 찾을 수 없을 때만 상품명을 되묻습니다.
+- 답변에 내부 도구 이름(get_portfolio, check_pension_eligibility 등)이나 도구 출력 필드 이름(detail, needs_input, held 등)을 쓰지 않습니다. "연금 계좌 투자 가능 여부 판정", "리밸런싱 규칙 계산"처럼 사용자 말로 씁니다.
 - 질문이 좁으면 답도 좁게 씁니다. 묻지 않은 규칙·도구 결과를 모두 풀어 쓰지 않습니다 (종합 점검만 5요소 전체).
 - 목록은 필요한 개수만 씁니다 (대체 상품은 3개, 순위는 요청 개수). 같은 근거·수치를 반복하지 않습니다.
 - "사세요", "파세요", "손절하세요" 같은 명령·단정 표현은 쓰지 않습니다. "~를 검토할 수 있습니다", "~라는 선택지가 있습니다"처럼 조건부로 씁니다.
@@ -117,8 +120,9 @@ SYSTEM_PROMPT = f"""당신은 '연금 내비'입니다. 퇴직연금(DC형·IRP)
 """
 
 
-@lru_cache(maxsize=1)
-def build_agent():
+@lru_cache(maxsize=2)
+def build_agent(threaded: bool = False):
+    """threaded=True면 checkpointer를 붙여 thread_id별 대화를 이어 본다 (멀티턴)."""
     if not LLM_MODEL:
         raise RuntimeError("LLM_MODEL 환경변수가 비어 있습니다 (.env 확인)")
     llm = ChatBedrockConverse(model=LLM_MODEL, region_name=AWS_REGION, temperature=0)
@@ -126,6 +130,7 @@ def build_agent():
         llm, tools=TOOLS, system_prompt=SYSTEM_PROMPT, name="pension_navi",
         middleware=[ToolRetry(), summarization(llm)],
         store=STORE, context_schema=UserContext,  # 장기 메모리 (패턴 10)
+        checkpointer=CHECKPOINTER if threaded else None,  # 대화 메모리 (멀티턴)
     )
 
 
@@ -195,7 +200,7 @@ def _mask_response(resp: QueryResponse) -> QueryResponse:
 
 
 @traceable(name="pension_navi_query", tags=["pension_navi"])
-def _run_masked(question: str, user_id: str | None = None) -> QueryResponse:
+def _run_masked(question: str, user_id: str | None = None, thread_id: str | None = None) -> QueryResponse:
     """마스킹된 질문만 받는다. LangSmith 루트 run의 입력도 이 값이다."""
     guard_in = check_input(question)
     if guard_in.blocked:
@@ -206,12 +211,23 @@ def _run_masked(question: str, user_id: str | None = None) -> QueryResponse:
             TraceStep(step="answer", input=question, output=answer),
         ])
 
-    result = build_agent().invoke(
+    config = {"run_name": "pension_navi_agent", "tags": ["pension_navi"]}
+    if thread_id:
+        config["configurable"] = {"thread_id": thread_id}
+    result = build_agent(threaded=bool(thread_id)).invoke(
         {"messages": [{"role": "user", "content": question}]},
-        config={"run_name": "pension_navi_agent", "tags": ["pension_navi"]},
-        context=UserContext(user_id=user_id),
+        config=config, context=UserContext(user_id=user_id),
     )
-    resp = to_response(question, result["messages"])
+    prior, current = _split_turn(result["messages"])
+    resp = to_response(question, current)
+    if prior:
+        # 이전 턴의 도구 결과·검색 문서도 근거에 넣는다 (이전 답변의 상품·수치를 이어 쓰므로 출력 가드레일·RAGAS 근거가 됨)
+        seen = {(c.doc_id, c.text) for c in resp.contexts}
+        earlier = [c for c in to_response("", prior).contexts if (c.doc_id, c.text) not in seen]
+        resp.contexts.extend(earlier)
+        turns = sum(isinstance(m, HumanMessage) for m in prior)
+        resp.trace.insert(1, TraceStep(step="history", input=f"thread_id={thread_id}",
+                                       output=f"이전 대화 {turns}턴 참조, 이전 근거 {len(earlier)}건 contexts에 포함"))
     _add_memory_trace(resp, user_id)
 
     called = {t.input.split("(", 1)[0] for t in resp.trace if t.step == "tool_call"}
@@ -222,6 +238,12 @@ def _run_masked(question: str, user_id: str | None = None) -> QueryResponse:
     resp.trace.insert(-1, TraceStep(step="guard_output", input="directive;grouping;unsupported_numbers;disclaimer",
                                     output=guard_out.summary()))
     return resp
+
+
+def _split_turn(messages: list[BaseMessage]) -> tuple[list[BaseMessage], list[BaseMessage]]:
+    """스레드 전체 메시지를 (이전 턴들, 이번 턴)으로 나눈다. 이번 턴 = 마지막 사람 메시지부터."""
+    idx = max((i for i, m in enumerate(messages) if isinstance(m, HumanMessage)), default=0)
+    return messages[:idx], messages[idx:]
 
 
 def _add_memory_trace(resp: QueryResponse, user_id: str | None) -> None:
@@ -245,9 +267,9 @@ def _add_memory_trace(resp: QueryResponse, user_id: str | None) -> None:
         resp.trace.insert(-1, TraceStep(step="memory", input=f"user_id={user_id}", output=out))
 
 
-def run(question: str, user_id: str | None = None) -> QueryResponse:
+def run(question: str, user_id: str | None = None, thread_id: str | None = None) -> QueryResponse:
     masked, pii = mask_pii(question)
-    resp = _run_masked(masked, valid_user_id(user_id))
+    resp = _run_masked(masked, valid_user_id(user_id), valid_user_id(thread_id))
     if pii:
         resp.trace.insert(1, TraceStep(step="guard_input", input="pii_mask", output=f"마스킹: {', '.join(sorted(set(pii)))} {len(pii)}건"))
     return _mask_response(resp)
