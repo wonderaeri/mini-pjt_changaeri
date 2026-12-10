@@ -50,3 +50,5 @@ ragas==0.4.4
 # ── 테스트 ──
 pytest==9.2.0
 httpx==0.29.0
+mcp==1.30.0  # mcp_server.py (패턴 5)
+langchain-mcp-adapters==0.3.2  # src/mcp_client.py

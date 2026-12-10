@@ -20,6 +20,8 @@ from langsmith import traceable
 
 from src.config import AWS_REGION, LLM_MODEL, RISK_ASSET_LIMIT, SNAPSHOT_DATE, US_SESSION_DATE
 from src.guardrails import check_input, check_output, refusal_message
+from src.mcp_client import STATUS as MCP_STATUS
+from src.mcp_client import resolve_tools
 from src.memory import CHECKPOINTER, STORE, UserContext, valid_user_id
 from src.middleware import ToolRetry, mask_pii, summarization
 from src.schemas import Context, QueryResponse, TraceStep
@@ -140,7 +142,7 @@ def build_agent(threaded: bool = False):
     # max_tokens를 정하지 않으면 Bedrock 기본값에서 긴 답변(역할별 비교표 등)이 중간에 잘린다
     llm = ChatBedrockConverse(model=LLM_MODEL, region_name=AWS_REGION, temperature=0, max_tokens=MAX_ANSWER_TOKENS)
     return create_agent(
-        llm, tools=TOOLS, system_prompt=SYSTEM_PROMPT, name="pension_navi",
+        llm, tools=resolve_tools(TOOLS), system_prompt=SYSTEM_PROMPT, name="pension_navi",  # 시세 도구 3종은 MCP_SERVER_URL이 있으면 MCP 서버에서
         middleware=[ToolRetry(), summarization(llm)],
         store=STORE, context_schema=UserContext,  # 장기 메모리 (패턴 10)
         checkpointer=CHECKPOINTER if threaded else None,  # 대화 메모리 (멀티턴)
@@ -244,6 +246,9 @@ def _run_masked(question: str, user_id: str | None = None, thread_id: str | None
         resp.trace.insert(1, TraceStep(step="history", input=f"thread_id={thread_id}",
                                        output=f"이전 대화 {turns}턴 참조, 이전 근거 {len(earlier)}건 contexts에 포함"))
     _add_memory_trace(resp, user_id)
+    via_mcp = [t.input.split("(", 1)[0] for t in resp.trace if t.step == "tool_call" and t.input.split("(", 1)[0] in MCP_STATUS["tools"]]
+    if via_mcp:
+        resp.trace.insert(-1, TraceStep(step="mcp", input=MCP_STATUS["url"] or "", output=f"MCP 서버 도구 호출: {', '.join(via_mcp)}"))
 
     called = {t.input.split("(", 1)[0] for t in resp.trace if t.step == "tool_call"}
     evidence = [c.text for c in resp.contexts] + [question]

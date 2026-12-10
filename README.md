@@ -24,7 +24,7 @@
 
 ## 활용한 패턴 (Day별)
 
-12개 패턴 중 **9개 적용** (필수 1·3·11·12 포함, 10은 장기 메모리만). Day는 교육 과정에서 해당 패턴을 다룬 날이다.
+12개 패턴 중 **10개 적용** (필수 1·3·11·12 포함, 10은 장기 메모리만). Day는 교육 과정에서 해당 패턴을 다룬 날이다.
 
 | # | 패턴 | Day | 적용 위치 | 이 프로젝트에서 한 일 |
 |---|---|---|---|---|
@@ -32,6 +32,7 @@
 | 2 | ReAct | Day 3 | `src/agent.py` | `create_agent` + 도구 7종. 시스템 프롬프트의 도구 선택 기준표(의도 13가지 → 도구 조합) |
 | 3 | RAG | Day 2 | `src/retriever.py` | BM25(kiwipiepy) + Chroma 벡터를 RRF로 합치고 bge-reranker-v2-m3로 리랭킹, 동의어 쿼리 확장, 연결 조문 확장 |
 | 4 | 도구 다중 | Day 4 | `src/tools.py` | 한 질의에 2~5개 도구 결합 (점검 = 포트폴리오 + 리밸런싱 신호 + 규제 판정 + 뉴스·규정 검색, 안전자산 추천 = 리밸런싱 금액 + 역할별 후보 검색 4회) |
+| 5 | MCP 연동 | Day 4 | `mcp_server.py`, `src/mcp_client.py` | 시세·ETF 도구 3종(`search_etfs`, `rank_etfs`, `screen_stocks`)을 MCP 서버(FastMCP, Streamable HTTP)로 노출. `MCP_SERVER_URL`이 있으면 에이전트가 MCP 도구를 쓰고, 서버가 없으면 로컬 도구로 되돌아감. 도구는 스냅샷만 읽어 MCP로 불러도 같은 답 |
 | 6 | 가드레일 | Day 5 | `src/guardrails.py` | 입력: 프롬프트 인젝션 차단(LLM 호출 없이 고정 문구). 출력: 명령형 완화, 근거 없는 숫자 문장 제거, 책임 고지 1회. 도메인: 퇴직연금 규제 판정(70% 한도, 레버리지·인버스, 해외 상장) |
 | 8 | 미들웨어 | Day 5 (장애 주입 Day 4) | `src/middleware.py` | 주민번호·계좌번호 마스킹(LangSmith에도 원문 안 남김), 도구 재시도(지수 백오프 2회, 장애 주입 `inject_fault`로 검증), 대화 요약 |
 | 1·10 | 멀티턴 대화 (단기 메모리) | Day 1·7 | `src/agent.py`, `src/memory.py` | `X-Thread-Id` 헤더가 같으면 checkpointer로 이전 대화를 이어 봄 ("앞에서 추천한 후보 3개의 근거는?"). 이전 턴의 도구 결과도 contexts에 포함. 대화가 길어지면 요약 미들웨어가 앞부분을 줄임 |
@@ -40,7 +41,7 @@
 | 12 | 평가 | Day 2·7 | `scripts/evaluate.py`, `scripts/eval_metrics.py` | 규칙 판정 + LLM-as-Judge(다른 모델) + RAGAS 4지표, 1차·2차 리포트 |
 
 적용하지 않은 패턴
-- **5 MCP(Day 4), 10 중 Plan-Execute(Day 7):** 선택 항목. 2차 평가와 장기 메모리를 우선해 넣지 못함. 대표 시나리오(포트폴리오 점검)는 시스템 프롬프트의 5요소 순서와 도구 선택 기준표로 단계가 나뉘어 동작한다.
+- **10 중 Plan-Execute(Day 7):** 선택 항목. 2차 평가·장기 메모리·MCP를 우선해 넣지 못함. 대표 시나리오(포트폴리오 점검)는 시스템 프롬프트의 5요소 순서와 도구 선택 기준표로 단계가 나뉘어 동작한다.
 - **7 HITL(Day 5):** 매매 기능이 없어 사람 승인이 필요한 단계가 없음.
 - **9 Multi-Agent(Day 6):** 도구 7종을 단일 ReAct 에이전트가 고르는 것으로 충분했고, 3일 일정에서 에이전트 간 전달로 생기는 숫자 옮겨 적기 오류를 늘리고 싶지 않았음.
 
@@ -56,7 +57,8 @@ flowchart TD
     A <--> T2["check_rebalancing_signals<br/>규칙 ①~⑤ · 조정 금액"]
     T2 <--> MEM[("장기 메모리<br/>LangGraph Store<br/>목표 위험자산 비중")]
     A <--> T3["check_pension_eligibility<br/>규칙 기반 판정"]
-    A <--> T4["rank_etfs · screen_stocks · search_etfs"]
+    A <--> MCPS["MCP 서버 (선택)<br/>mcp_server.py"]
+    MCPS <--> T4["rank_etfs · screen_stocks · search_etfs"]
     A <--> T5["retrieve_docs"]
     T1 & T2 & T3 & T4 --> S[("시세·포트폴리오 스냅샷<br/>data/market · portfolio.csv<br/>기준일 2026-12-09")]
     T5 --> RET["retriever.search<br/>쿼리 확장 → BM25 + 벡터 → RRF<br/>→ 리랭킹(규정 제외) → 연결 조문"]
@@ -72,6 +74,7 @@ flowchart TD
 | 임베딩 | `amazon.titan-embed-text-v2:0` (교육용 키로 쓸 수 있는 유일한 다국어 임베딩) |
 | 검색 | 하이브리드(BM25 + Chroma) → RRF → `BAAI/bge-reranker-v2-m3`(CPU). 규정 범위는 리랭킹 생략(리랭커가 해설을 법령 위에 올려서). 결과 캐시 |
 | 문서 | 법령 조문 1개 = 파일 1개(doc_id가 인용 출처), 해설·증권사 안내(`commentary`), ETF 상품 문서, 기준일 뉴스 RSS 스냅샷 |
+| MCP | `mcp_server.py`(FastMCP, Streamable HTTP `:8001/mcp`, stdio도 가능)가 시세·ETF 도구 3종을 노출. 에이전트는 langchain-mcp-adapters로 불러 동기 도구로 감쌈. 연결 실패 시 로컬 도구, `/health`의 `mcp` 항목과 trace `mcp` 단계로 확인 |
 | ETF 추천 근거 | 역할 6가지(현금성·국고채·채권혼합·TDF·미국/국내 대표지수)별 고정 규칙으로 후보를 찾고, 기초지수·순자산·괴리율(공공데이터포털 스냅샷)과 수익률·변동성·낙폭·거래대금(시세 스냅샷 계산)을 도구가 붙임. 답변은 단일 추천이 아니라 역할별 비교표 |
 | 도구 7종 | `get_portfolio`, `check_rebalancing_signals`, `check_pension_eligibility`, `retrieve_docs`, `rank_etfs`, `screen_stocks`, `search_etfs` |
 | 서버 | FastAPI `POST /query`, 시작 시 리랭커·인덱스·시세·에이전트 예열 |
@@ -101,6 +104,14 @@ python scripts/build_index.py
 
 # 4) 서버 실행
 uvicorn src.server:app --port 8000
+```
+
+(선택) MCP 서버로 시세 도구 쓰기 — 다른 터미널에서 MCP 서버를 먼저 띄우고 `.env`에 주소를 넣은 뒤 4)를 실행한다.
+
+```bash
+python mcp_server.py                                 # http://127.0.0.1:8001/mcp
+# .env: MCP_SERVER_URL=http://127.0.0.1:8001/mcp
+curl -s http://localhost:8000/health                 # "mcp": {"enabled": true, "tools": ["rank_etfs", "screen_stocks", "search_etfs"]}
 ```
 
 시세 스냅샷(`data/market/*.parquet`, 기준일 2026-12-09)과 ETF 기본 정보 스냅샷(`etf_meta.parquet`), 뉴스·규정 문서는 저장소에 들어 있다. `scripts/collect_prices.py`·`collect_news.py`·`collect_etf_meta.py`는 실시간 API를 부르므로 **다시 돌리지 않는다** (같은 정답을 유지하려고).
@@ -143,7 +154,7 @@ Windows 터미널에서는 명령줄의 한글이 UTF-8로 넘어가지 않아 `
 테스트와 평가
 
 ```bash
-python -m pytest -q tests/                          # 단위 테스트 127건 (도구는 에이전트 없이 단독 테스트)
+python -m pytest -q tests/                          # 단위 테스트 133건 (도구는 에이전트 없이 단독 테스트)
 python scripts/evaluate.py --label round2           # 인-아웃 세트 20건 + Judge + RAGAS → evaluation/runs/*.json
 python scripts/evaluate.py --ids P01,E03            # 일부 케이스만
 python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장된 응답을 다시 채점 (에이전트 호출 없음)
@@ -208,6 +219,8 @@ python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장�
 - **ETF 추천 근거가 '이름 + 시가총액'뿐이었음 (시연 중 발견):** "안전자산 추천 ETF"에 후보는 나왔지만 고른 이유가 약했다. 모델이 검색어를 즉석에서 골랐고, 기초지수·보수는 문서가 있는 25종만 알았다. → 역할별 고정 규칙 + 비교 지표를 도구가 계산. 데이터는 KRX 정보데이터시스템(자동 요청 불가)을 버리고 공공데이터포털 API로 기준일 하루치를 스냅샷 수집(1,197종 기초지수·순자산·괴리율). 외부 MCP로 실시간 조회하는 안은 스냅샷 원칙과 맞지 않아 버림. 총보수는 이 API에도 없어 "확인 필요"로 남김.
 - **긴 답변이 중간에 잘림:** 역할별 비교표 4개를 쓰자 답변이 문장 중간에서 끊겼다 (모델 최대 출력 길이 미지정). → 8,192토큰으로 정하고, 잘리면 trace에 `truncated`와 안내 문구를 남김. 역할당 후보 3개 규칙도 추가.
 
+- **외부 MCP로 실시간 ETF 정보를 받는 안을 버림:** ETF 정보가 부족해 MCP를 검토했지만, MCP는 연결 방식일 뿐 데이터가 아니었다. 실시간 조회는 스냅샷 원칙(같은 질문 → 같은 답)과 맞지 않아, 데이터는 공공데이터포털에서 기준일 스냅샷으로 모으고 **우리 시세 도구를 MCP 서버로 노출**하는 쪽으로 정함. MCP 어댑터 도구는 비동기 전용이라 동기 에이전트에 맞게 감쌌다. API 서버에서는 시작 시 이벤트 루프 안에서 `asyncio.run`을 부르다 실패해 로컬 도구로 되돌아갔고(되돌아가기 장치가 동작함), 루프가 돌 때는 별도 스레드에서 실행하도록 고침. MCP 모드 회귀 평가 20/20.
+
 ### 하지 않은 것과 이유
 - **Multi-Agent(패턴 9):** 3일 일정에서 단일 ReAct + 도구 7종으로 대표 시나리오가 끝까지 동작함. 에이전트를 나누면 도구 결과 숫자를 에이전트끼리 옮겨 적는 단계가 생겨 "숫자는 도구가, LLM은 해석만" 원칙과 부딪힘.
 - **Sonnet 5.5는 temperature를 무시함:** 답변 문장이 실행마다 달라져 문장 일치 대신 수치·traits로 채점하고, 같은 케이스를 3회씩 돌려 확인함. 2차 전체 실행도 3회(95% → 95% → 100%)였고 리포트에 경과를 그대로 남김. 20건에 맞춰 고친 프롬프트라 과적합 가능성이 있다는 점도 [round2_report.md](evaluation/round2_report.md)에 적음.
@@ -231,6 +244,7 @@ python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장�
 | 입력·출력 가드레일 | [src/guardrails.py:35](src/guardrails.py#L35) `check_input`, [src/guardrails.py:225](src/guardrails.py#L225) `check_output` |
 | PII 마스킹 · 도구 재시도 · 대화 요약 | [src/middleware.py:36](src/middleware.py#L36), [89](src/middleware.py#L89), [149](src/middleware.py#L149) |
 | 멀티턴 (이전 턴 분리·contexts 합치기) | [src/agent.py](src/agent.py) `_run_masked`, `_split_turn` |
+| MCP 서버 · 클라이언트 | [mcp_server.py](mcp_server.py), [src/mcp_client.py](src/mcp_client.py) `resolve_tools` |
 | ETF 역할 규칙·비교 지표 | [src/tools.py](src/tools.py) `ETF_ROLES`, `etf_metrics`, `search_etfs_data` |
 | ETF 기본 정보 수집 | [scripts/collect_etf_meta.py](scripts/collect_etf_meta.py) |
 | 장기 메모리 (목표 비중 저장·조회) | [src/memory.py](src/memory.py) `resolve_target`, [src/tools.py:732](src/tools.py#L732) `check_rebalancing_signals`(ToolRuntime) |

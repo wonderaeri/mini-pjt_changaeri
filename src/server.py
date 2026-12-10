@@ -43,7 +43,9 @@ def _warmup() -> None:
 @app.get("/health")
 def health() -> dict:
     tracing = os.getenv("LANGSMITH_TRACING", "").lower() == "true" and bool(os.getenv("LANGSMITH_API_KEY"))
-    return {"status": "ok", "snapshot_date": config.SNAPSHOT_DATE.isoformat(), "langsmith": tracing}
+    from src.mcp_client import STATUS as mcp
+    return {"status": "ok", "snapshot_date": config.SNAPSHOT_DATE.isoformat(), "langsmith": tracing,
+            "mcp": {"enabled": mcp["enabled"], "tools": mcp["tools"], "error": mcp["error"]}}
 
 
 @app.post("/query", response_model=QueryResponse)

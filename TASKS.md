@@ -152,7 +152,8 @@
   - 결과: `ETF_ROLES`(역할 6가지 고정 규칙), `etf_metrics`(수익률·변동성·낙폭·거래대금), `search_etfs(role=)`에 선정 기준·같은 지수 보유 여부. 프롬프트에 추천 형식(선정 기준 → 역할별 비교표 3개까지 → 조건부 시나리오)과 "확인 필요" 표기. 답변 잘림 발견 → max_tokens 8,192 + `truncated` trace. 테스트 3건 추가(전체 127건). 회귀 평가 20/20 2회 (`etfrole-regress`, `etfrole-final`).
   - 주의: 수집 스크립트 첫 실패 때 오류 메시지에 API 키 일부가 출력됨 → 키를 가리도록 수정.
 - [ ] Plan-Execute로 "포트폴리오 점검" 단계 분해 (패턴 10 나머지) — 하지 않음
-- 시세 도구 MCP 서버 노출 (패턴 5)
+- [x] 시세 도구 MCP 서버 노출 (패턴 5) — 2026-12-10
+  - 결과: `mcp_server.py`(FastMCP, Streamable HTTP :8001/mcp, `--stdio` 가능)에 search_etfs·rank_etfs·screen_stocks. `src/mcp_client.py`가 langchain-mcp-adapters로 불러 동기 도구로 감싸 바꿔 끼움(`MCP_SERVER_URL`), 연결 실패 시 로컬 도구. `/health`에 mcp 상태, trace `mcp` 단계. 테스트 6건(MCP 결과 = 로컬 결과, 동기 래퍼, 서버 다운 시 되돌아감, 이벤트 루프 안 실행, 전체 133건). API 서버 startup(이벤트 루프 안)에서 `asyncio.run` 오류로 로컬 도구로 되돌아가던 문제를 `run_sync`(별도 스레드)로 고침 → `/health` mcp.tools 3종, 실제 질의 trace에 `mcp` 단계. MCP 모드 회귀 20/20 — MCP 도구를 쓴 케이스 P06·P07·E04·E05·G01 (`runs/20261210-174059_mcp-regress.json`).
 - Streamlit `app.py`
 
 ### 진행 원칙
