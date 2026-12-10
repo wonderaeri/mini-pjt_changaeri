@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import os
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.concurrency import run_in_threadpool
 
 from src import config  # noqa: F401  (.env 로딩을 LangChain import보다 먼저)
@@ -46,9 +46,10 @@ def health() -> dict:
 
 
 @app.post("/query", response_model=QueryResponse)
-async def query(req: QueryRequest) -> QueryResponse:
+async def query(req: QueryRequest, x_user_id: str | None = Header(default=None)) -> QueryResponse:
+    """본문은 과제 규약 그대로 {"question"}. X-User-Id 헤더를 보내면 목표 위험자산 비중을 기억한다 (장기 메모리)."""
     try:
-        return await run_in_threadpool(run, req.question)
+        return await run_in_threadpool(run, req.question, x_user_id)
     except Exception as e:  # 에이전트 내부 오류는 500으로 감싸고 로그만 남긴다
         log.exception("query failed")
         raise HTTPException(status_code=500, detail=f"{type(e).__name__}: 처리 중 오류가 발생했습니다") from e

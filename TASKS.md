@@ -2,7 +2,7 @@
 
 > 기준 문서: [SERVICE.md](SERVICE.md) (무엇을), [CLAUDE.md](CLAUDE.md) (어떻게). 작업 하나는 30분~1시간 크기로 잡았다.
 > 각 작업의 `확인:` 줄이 완료 기준이다. 확인이 통과하면 체크한다.
-> 현재 상태 (2026-12-10 오후): Phase 1~10, 11-1~11-3 완료. 2차 평가 100% (20/20), 1차 85% 대비 +3건, guardrail 3/3, RAGAS faithfulness 0.889·context_recall 0.947·context_precision 0.911·answer_relevancy 0.591. 테스트 114건 통과. 다음 작업: 11-4 제출 (README Day 값 확인 후).
+> 현재 상태 (2026-12-10 오후): Phase 1~10, 11-1~11-3 완료. 2차 평가 100% (20/20), 1차 85% 대비 +3건, guardrail 3/3, RAGAS faithfulness 0.889·context_recall 0.947·context_precision 0.911·answer_relevancy 0.591. 테스트 114건 통과. 다음 작업: 11-4 제출.
 
 ---
 
@@ -134,14 +134,16 @@
   - 결과: [evaluation/round2_report.md](evaluation/round2_report.md). **100% (20/20), guardrail 3/3, 개선폭 +3건 (+15%p)** — 1차 응답을 같은 평가기로 다시 채점한 85% 대비. 평가기 변경 효과(1차 응답 90% → 85%, recall +0.067)는 따로 표로 분리. RAGAS: faithfulness 0.859 → 0.889, context_recall 0.861 → 0.947, context_precision 0.984 → 0.911(연결 조문 확장의 대가), answer_relevancy 0.574 → 0.591(측정 한계). 2차 전체 실행 3회(95% → 95% → 100%) 경과와 과적합 한계도 기록.
 - [x] **11-3. README 완성.** CLAUDE.md §7 섹션 전부(패턴별 Day, 아키텍처, 실행법, RAGAS, 통과율, 회고, 핵심 코드 위치)를 쓴다.
   - 확인: §7 섹션 목록과 대조해 빠진 섹션이 없고, README의 실행법대로 새 터미널에서 서버가 뜬다.
-  - 결과: §7 8개 섹션 모두 작성(패턴 표의 Day 값은 사용자 확인 필요). 새 셸에서 `uvicorn src.server:app --port 8000` → `/health` ok, "TQQQ 살 수 있어?" 정상 응답. Windows 명령줄 한글 curl 본문 깨짐을 README에 안내. 시세 스냅샷 parquet(약 6MB)을 평가 재현용으로 커밋 대상에 포함(.gitignore 수정).
+  - 결과: §7 8개 섹션 모두 작성(패턴 표의 Day 값은 커리큘럼 기준으로 채움). 새 셸에서 `uvicorn src.server:app --port 8000` → `/health` ok, "TQQQ 살 수 있어?" 정상 응답. Windows 명령줄 한글 curl 본문 깨짐을 README에 안내. 시세 스냅샷 parquet(약 6MB)을 평가 재현용으로 커밋 대상에 포함(.gitignore 수정).
 - [ ] **11-4. 제출.** 시연을 캡처하고, `.env`가 커밋되지 않았는지 확인한 뒤 push하고 Google Form을 제출한다.
   - 확인: GitHub 원격 저장소에서 `.env`가 보이지 않고 최신 커밋이 반영되어 있다.
 
 ---
 
 ### 선택 (2차 평가 후 여유 시)
-- Plan-Execute로 "포트폴리오 점검" 단계 분해, Store에 목표 비중 저장 (패턴 10)
+- [x] Store에 목표 비중 저장 (패턴 10 중 장기 메모리) — 2026-12-10
+  - 결과: `src/memory.py`(InMemoryStore, `resolve_target`), `check_rebalancing_signals`가 `ToolRuntime`으로 store·user_id를 받음(LLM 도구 스키마에는 없음), `create_agent(store=, context_schema=UserContext)`, 서버 헤더 `X-User-Id`, trace `memory` 단계. 테스트 8건 추가(전체 122건). 실제 Bedrock 2회 연속 질의: 1회차 60% 저장 → 2회차 "리밸런싱 필요한지 봐줘"가 되묻지 않고 "이전에 알려 주신 60%"로 계산. 헤더 없으면 기존처럼 판정 보류·되묻기. 회귀 평가(Judge 포함, RAGAS 제외) 20/20 유지 (`evaluation/runs/20261210-161338_memory-regress.json`).
+- [ ] Plan-Execute로 "포트폴리오 점검" 단계 분해 (패턴 10 나머지) — 하지 않음
 - 시세 도구 MCP 서버 노출 (패턴 5)
 - Streamlit `app.py`
 
@@ -170,4 +172,5 @@ Phase 1~11의 작업은 시간이 초과되더라도 자르지 않고 모두 수
 - **일상어 동의어로는 법령 조문을 못 찾음 (Phase 11):** 감독규정 제11조는 '안전자산·채권혼합형·TDF' 대신 '투자위험을 낮춘 운용방법', '주식의 투자한도 100분의 50 미만', '투자목표시점'이라고 씀. 동의어를 법령 용어로 바꿔도 '한도' 질의로는 top-5에 못 들어옴 (한도 질의와 겹치는 말이 거의 없음). → 검색어 늘리기를 그만두고, 조문 사이 참조 관계로 연결 조문을 붙이는 규칙으로 바꿈. 대가로 한도와 무관한 질의에도 붙어 context_precision −0.07.
 - **앞에서 넣은 프롬프트 규칙이 뒤에서 부작용 (Phase 11):** Phase 8에서 "양수에도 부호"를 넣었더니 2차에서 비중(77.88%)에도 +가 붙어 P04 실패. 규칙을 '변화량'과 '수준 값'으로 나눠 해결. 프롬프트 수정마다 영향받는 케이스를 3회씩 다시 돌려야 회귀를 잡음.
 - **평가기 보강과 시스템 개선을 섞지 않음 (Phase 11):** Judge 지침·RAGAS reference를 고친 뒤 1차 응답을 다시 채점해(90% → 85%) 평가기 효과를 따로 계산. 그러지 않으면 개선폭이 평가기 변경으로 부풀거나 줄어듦.
+- **장기 메모리가 평가를 오염시킬 수 있음 (선택 작업):** 메모리를 전역으로 켜면 같은 프로세스에서 병렬로 도는 평가 케이스끼리 목표 비중이 샘 (P03의 60%가 E03의 정답인 '되묻기'를 없앰). → 사용자 식별 헤더가 있을 때만 메모리를 쓰게 해 평가는 그대로 두고, 메모리 동작은 단위 테스트와 2회 연속 질의 시연으로 따로 검증.
 - **교육용 키의 모델 제한 (Phase 1):** Opus·Fable·Cohere 임베딩은 AccessDenied. Sonnet 5.5는 temperature를 무시해 답변 문장이 실행마다 달라짐 → 평가는 문장 대신 수치·traits로 판정.

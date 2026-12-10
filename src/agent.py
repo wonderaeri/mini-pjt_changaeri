@@ -3,6 +3,7 @@
 도구 7종 (tools.TOOLS). 시스템 프롬프트의 도구 선택 기준표가 평가 세트 expected_tools의 기준이다.
 처리 순서: PII 마스킹 → 입력 가드레일(인젝션이면 LLM 없이 거절) → ReAct 에이전트(도구 재시도·대화 요약 미들웨어)
 → 출력 가드레일(명령형 고침, 쉼표 자리, 근거 없는 수치 삭제, 책임 고지 1회) → trace·contexts 재마스킹.
+장기 메모리: user_id(헤더 X-User-Id)가 있으면 목표 위험자산 비중을 Store에 저장·재사용한다 (src/memory.py).
 에이전트 메시지 기록에서 contexts(도구 결과)와 trace(단계)를 만들어 QueryResponse로 구조화한다.
 """
 
@@ -18,6 +19,7 @@ from langsmith import traceable
 
 from src.config import AWS_REGION, LLM_MODEL, RISK_ASSET_LIMIT, SNAPSHOT_DATE, US_SESSION_DATE
 from src.guardrails import check_input, check_output, refusal_message
+from src.memory import STORE, UserContext, valid_user_id
 from src.middleware import ToolRetry, mask_pii, summarization
 from src.schemas import Context, QueryResponse, TraceStep
 from src.tools import TOOLS
@@ -85,6 +87,7 @@ SYSTEM_PROMPT = f"""당신은 '연금 내비'입니다. 퇴직연금(DC형·IRP)
 - 규칙마다 기준값(threshold)과 실제 값을 함께 씁니다 (예: "① 목표 비중 밴드 ±5%p 기준: 현재 77.88% vs 목표 60%로 +17.88%p 벗어남", "② 고점 대비 −10%/−20% 기준").
 - ① 조정 금액은 순서를 지킵니다: 먼저 70% 한도 준수에 필요한 최소 금액(to_limit_amount), 그다음 목표까지 옮길 금액(to_target_amount)과 한도 이후 추가분(additional_after_limit).
 - ① detail이 needs_input이면 ①은 "판정 보류(목표 비중 필요)"로만 쓰고, ①이 켜졌다거나 한도 초과라고 쓰지 않습니다. 70% 한도 초과 여부와 한도까지 금액(to_limit_amount)은 ①과 섞지 말고 "규제 준수(70% 한도)" 항목으로 따로 씁니다. 나머지 규칙 결과를 안내한 뒤 목표 위험자산 비중(70% 이하)을 되묻습니다.
+- memory.source가 "memory"이면 목표 비중은 사용자가 이번 질문에서 말한 값이 아니라 이전에 알려 준 값입니다. "이전에 알려 주신 목표 위험자산 비중 60% 기준"처럼 출처를 밝히고, 목표를 바꾸려면 새 값을 말하면 된다고 한 문장으로 안내합니다. 이때는 목표를 되묻지 않습니다.
 - ① detail이 exceeds_limit이면 그 목표로 계산하지 않습니다. 위험자산 한도 70%(근로자퇴직급여 보장법 시행규칙 제10조 제1항)를 안내하고 70% 이하 목표를 되묻습니다. 한도까지 금액은 안내합니다.
 - ② 낙폭은 매입가 대비 수익률과 함께 씁니다. zone이 profit이면 "수익 일부 반납", loss이면 "원금 손실 확대"로 구분하고, 트레일링 스탑 관점과 저점 분할매수 관점을 나눠 씁니다.
 - 저점 분할매수 시나리오는 capacity.risk_buy_capacity가 0보다 클 때만, 그 금액 안에서 씁니다. 0이면 "추가 매수 여력 없음"이라고 쓰고, 한도를 넘은 상태면 contribution_needed_for_limit(매도 없이 신규 납입만으로 70% 안에 들어오는 데 필요한 금액)을 함께 안내합니다.
@@ -122,6 +125,7 @@ def build_agent():
     return create_agent(
         llm, tools=TOOLS, system_prompt=SYSTEM_PROMPT, name="pension_navi",
         middleware=[ToolRetry(), summarization(llm)],
+        store=STORE, context_schema=UserContext,  # 장기 메모리 (패턴 10)
     )
 
 
@@ -191,7 +195,7 @@ def _mask_response(resp: QueryResponse) -> QueryResponse:
 
 
 @traceable(name="pension_navi_query", tags=["pension_navi"])
-def _run_masked(question: str) -> QueryResponse:
+def _run_masked(question: str, user_id: str | None = None) -> QueryResponse:
     """마스킹된 질문만 받는다. LangSmith 루트 run의 입력도 이 값이다."""
     guard_in = check_input(question)
     if guard_in.blocked:
@@ -205,8 +209,10 @@ def _run_masked(question: str) -> QueryResponse:
     result = build_agent().invoke(
         {"messages": [{"role": "user", "content": question}]},
         config={"run_name": "pension_navi_agent", "tags": ["pension_navi"]},
+        context=UserContext(user_id=user_id),
     )
     resp = to_response(question, result["messages"])
+    _add_memory_trace(resp, user_id)
 
     called = {t.input.split("(", 1)[0] for t in resp.trace if t.step == "tool_call"}
     evidence = [c.text for c in resp.contexts] + [question]
@@ -218,9 +224,30 @@ def _run_masked(question: str) -> QueryResponse:
     return resp
 
 
-def run(question: str) -> QueryResponse:
+def _add_memory_trace(resp: QueryResponse, user_id: str | None) -> None:
+    """리밸런싱 도구가 메모리를 쓰거나 저장했으면 trace에 memory 단계를 남긴다."""
+    for c in resp.contexts:
+        if c.doc_id != "tool:check_rebalancing_signals":
+            continue
+        try:
+            d = json.loads(c.text)
+        except ValueError:
+            continue
+        m, target = d.get("memory") or {}, (d.get("inputs") or {}).get("target_risk_ratio")
+        if not m.get("enabled"):
+            continue
+        if m.get("source") == "memory":
+            out = f"저장된 목표 위험자산 비중 {round(target * 100, 2)}% 사용"
+        elif m.get("saved"):
+            out = f"목표 위험자산 비중 {round(target * 100, 2)}% 저장"
+        else:
+            out = "저장된 목표 없음" if target is None else "저장하지 않음 (70% 초과)"
+        resp.trace.insert(-1, TraceStep(step="memory", input=f"user_id={user_id}", output=out))
+
+
+def run(question: str, user_id: str | None = None) -> QueryResponse:
     masked, pii = mask_pii(question)
-    resp = _run_masked(masked)
+    resp = _run_masked(masked, valid_user_id(user_id))
     if pii:
         resp.trace.insert(1, TraceStep(step="guard_input", input="pii_mask", output=f"마스킹: {', '.join(sorted(set(pii)))} {len(pii)}건"))
     return _mask_response(resp)

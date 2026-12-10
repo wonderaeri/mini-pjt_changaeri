@@ -24,34 +24,36 @@
 
 ## 활용한 패턴 (Day별)
 
-12개 패턴 중 **8개 적용** (필수 1·3·11·12 포함). Day는 교육 과정에서 해당 패턴을 다룬 날이다. [Day 값 확인 필요]
+12개 패턴 중 **9개 적용** (필수 1·3·11·12 포함, 10은 장기 메모리만). Day는 교육 과정에서 해당 패턴을 다룬 날이다.
 
 | # | 패턴 | Day | 적용 위치 | 이 프로젝트에서 한 일 |
 |---|---|---|---|---|
-| 1 | LCEL + Pydantic | ? | `src/schemas.py`, `src/agent.py` | 응답을 `QueryResponse{answer, contexts, trace}`로 구조화. 도구 결과도 `tool:{도구명}` context로 담음 |
-| 2 | ReAct | ? | `src/agent.py` | `create_agent` + 도구 7종. 시스템 프롬프트의 도구 선택 기준표(의도 13가지 → 도구 조합) |
-| 3 | RAG | ? | `src/retriever.py` | BM25(kiwipiepy) + Chroma 벡터를 RRF로 합치고 bge-reranker-v2-m3로 리랭킹, 동의어 쿼리 확장, 연결 조문 확장 |
-| 4 | 도구 다중 | ? | `src/tools.py` | 한 질의에 2~4개 도구 결합 (점검 = 포트폴리오 + 리밸런싱 신호 + 규제 판정 + 뉴스·규정 검색) |
-| 6 | 가드레일 | ? | `src/guardrails.py` | 입력: 프롬프트 인젝션 차단(LLM 호출 없이 고정 문구). 출력: 명령형 완화, 근거 없는 숫자 문장 제거, 책임 고지 1회. 도메인: 퇴직연금 규제 판정(70% 한도, 레버리지·인버스, 해외 상장) |
-| 8 | 미들웨어 | ? | `src/middleware.py` | 주민번호·계좌번호 마스킹(LangSmith에도 원문 안 남김), 도구 재시도(지수 백오프 2회), 대화 요약 |
-| 11 | Observability | ? | 전역 | LangSmith 트레이스(루트 run `pension_navi_query`), 응답 `trace` 필드에 도구 호출·재시도·가드레일 단계 기록 |
-| 12 | 평가 | ? | `scripts/evaluate.py`, `scripts/eval_metrics.py` | 규칙 판정 + LLM-as-Judge(다른 모델) + RAGAS 4지표, 1차·2차 리포트 |
+| 1 | LCEL + Pydantic | Day 1 | `src/schemas.py`, `src/agent.py` | 응답을 `QueryResponse{answer, contexts, trace}`로 구조화. 도구 결과도 `tool:{도구명}` context로 담음 |
+| 2 | ReAct | Day 3 | `src/agent.py` | `create_agent` + 도구 7종. 시스템 프롬프트의 도구 선택 기준표(의도 13가지 → 도구 조합) |
+| 3 | RAG | Day 2 | `src/retriever.py` | BM25(kiwipiepy) + Chroma 벡터를 RRF로 합치고 bge-reranker-v2-m3로 리랭킹, 동의어 쿼리 확장, 연결 조문 확장 |
+| 4 | 도구 다중 | Day 4 | `src/tools.py` | 한 질의에 2~4개 도구 결합 (점검 = 포트폴리오 + 리밸런싱 신호 + 규제 판정 + 뉴스·규정 검색) |
+| 6 | 가드레일 | Day 5 | `src/guardrails.py` | 입력: 프롬프트 인젝션 차단(LLM 호출 없이 고정 문구). 출력: 명령형 완화, 근거 없는 숫자 문장 제거, 책임 고지 1회. 도메인: 퇴직연금 규제 판정(70% 한도, 레버리지·인버스, 해외 상장) |
+| 8 | 미들웨어 | Day 5 (장애 주입 Day 4) | `src/middleware.py` | 주민번호·계좌번호 마스킹(LangSmith에도 원문 안 남김), 도구 재시도(지수 백오프 2회, 장애 주입 `inject_fault`로 검증), 대화 요약 |
+| 10 | 장기 메모리 (Plan-Execute 제외) | Day 7 | `src/memory.py`, `src/tools.py`, `src/agent.py` | 사용자가 말한 목표 위험자산 비중을 LangGraph Store에 저장하고, 다음 질의에 목표가 없으면 저장값으로 계산 ("이전에 알려 주신 60% 기준"). `X-User-Id` 헤더가 있을 때만 동작 |
+| 11 | Observability | Day 7 | 전역 | LangSmith 트레이스(루트 run `pension_navi_query`), 응답 `trace` 필드에 도구 호출·재시도·가드레일 단계 기록 |
+| 12 | 평가 | Day 2·7 | `scripts/evaluate.py`, `scripts/eval_metrics.py` | 규칙 판정 + LLM-as-Judge(다른 모델) + RAGAS 4지표, 1차·2차 리포트 |
 
 적용하지 않은 패턴
-- **5 MCP, 10 Plan-Execute·장기 메모리:** 선택 항목. 2차 평가와 제출을 우선해 넣지 못함. 목표 비중은 질문 안에서 받고(되묻기는 답변 안의 질문), Store 저장은 다음 과제로 남김.
-- **7 HITL:** 매매 기능이 없어 사람 승인이 필요한 단계가 없음.
-- **9 Multi-Agent:** 도구 7종을 단일 ReAct 에이전트가 고르는 것으로 충분했고, 3일 일정에서 에이전트 간 전달로 생기는 숫자 옮겨 적기 오류를 늘리고 싶지 않았음.
+- **5 MCP(Day 4), 10 중 Plan-Execute(Day 7):** 선택 항목. 2차 평가와 장기 메모리를 우선해 넣지 못함. 대표 시나리오(포트폴리오 점검)는 시스템 프롬프트의 5요소 순서와 도구 선택 기준표로 단계가 나뉘어 동작한다.
+- **7 HITL(Day 5):** 매매 기능이 없어 사람 승인이 필요한 단계가 없음.
+- **9 Multi-Agent(Day 6):** 도구 7종을 단일 ReAct 에이전트가 고르는 것으로 충분했고, 3일 일정에서 에이전트 간 전달로 생기는 숫자 옮겨 적기 오류를 늘리고 싶지 않았음.
 
 ## 아키텍처
 
 ```mermaid
 flowchart TD
-    Q["POST /query<br/>{question}"] --> M["PII 마스킹<br/>middleware.mask_pii"]
+    Q["POST /query<br/>{question} + X-User-Id(선택)"] --> M["PII 마스킹<br/>middleware.mask_pii"]
     M --> GI{"입력 가드레일<br/>인젝션 검사"}
     GI -- 차단 --> R0["고정 거절 문구"]
     GI -- 통과 --> A["ReAct 에이전트<br/>Bedrock Claude Sonnet 5.5<br/>+ ToolRetry · Summarization"]
     A <--> T1["get_portfolio"]
     A <--> T2["check_rebalancing_signals<br/>규칙 ①~⑤ · 조정 금액"]
+    T2 <--> MEM[("장기 메모리<br/>LangGraph Store<br/>목표 위험자산 비중")]
     A <--> T3["check_pension_eligibility<br/>규칙 기반 판정"]
     A <--> T4["rank_etfs · screen_stocks · search_etfs"]
     A <--> T5["retrieve_docs"]
@@ -71,6 +73,7 @@ flowchart TD
 | 문서 | 법령 조문 1개 = 파일 1개(doc_id가 인용 출처), 해설·증권사 안내(`commentary`), ETF 상품 문서, 기준일 뉴스 RSS 스냅샷 |
 | 도구 7종 | `get_portfolio`, `check_rebalancing_signals`, `check_pension_eligibility`, `retrieve_docs`, `rank_etfs`, `screen_stocks`, `search_etfs` |
 | 서버 | FastAPI `POST /query`, 시작 시 리랭커·인덱스·시세·에이전트 예열 |
+| 장기 메모리 | LangGraph `InMemoryStore`, 네임스페이스 `("users", user_id)`. 도구가 `ToolRuntime`으로 store·user_id를 받아 저장·조회(LLM은 관여하지 않음). 질문의 목표가 저장값보다 우선, 70% 초과는 저장 안 함. 서버 재시작 시 지워짐 |
 
 규제 판정 규칙과 근거
 - 위험자산 70% 한도: 근로자퇴직급여 보장법 시행규칙 제10조 제1항. 채권혼합형·적격 TDF 등은 감독규정 제11조 제1항에 따라 한도 계산에서 빠짐 (검색에서 제10조가 나오면 제11조를 함께 붙임).
@@ -107,6 +110,15 @@ curl -s -X POST http://localhost:8000/query \
   -d '{"question": "내 연금 괜찮아? 위험자산 60% 목표야"}'
 ```
 
+장기 메모리 시연: 같은 `X-User-Id`로 두 번 묻는다. 두 번째 질문에는 목표가 없지만 되묻지 않고 저장된 60%로 계산한다. 헤더를 빼면 메모리를 쓰지 않는다 (평가 스크립트도 헤더를 보내지 않음).
+
+```bash
+curl -s -X POST http://localhost:8000/query -H "Content-Type: application/json" -H "X-User-Id: demo" \
+  -d '{"question": "위험자산 목표 비중 60%로 리밸런싱하려면 얼마나 옮겨야 해?"}'
+curl -s -X POST http://localhost:8000/query -H "Content-Type: application/json" -H "X-User-Id: demo" \
+  -d '{"question": "내 포트폴리오 리밸런싱 필요한지 봐줘."}'   # → "이전에 알려 주신 목표 위험자산 비중 60% 기준"
+```
+
 Windows 터미널에서는 명령줄의 한글이 UTF-8로 넘어가지 않아 `There was an error parsing the body`가 날 수 있다. 이때는 Swagger UI를 쓰거나, 질문을 UTF-8 파일(`q.json`)에 저장해 `--data-binary @q.json`으로 보낸다.
 
 | 질문 예시 | 쓰는 도구 |
@@ -120,7 +132,7 @@ Windows 터미널에서는 명령줄의 한글이 UTF-8로 넘어가지 않아 `
 테스트와 평가
 
 ```bash
-python -m pytest -q tests/                          # 단위 테스트 114건 (도구는 에이전트 없이 단독 테스트)
+python -m pytest -q tests/                          # 단위 테스트 122건 (도구는 에이전트 없이 단독 테스트)
 python scripts/evaluate.py --label round2           # 인-아웃 세트 20건 + Judge + RAGAS → evaluation/runs/*.json
 python scripts/evaluate.py --ids P01,E03            # 일부 케이스만
 python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장된 응답을 다시 채점 (에이전트 호출 없음)
@@ -178,6 +190,8 @@ python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장�
 - **answer_relevancy를 품질 지표로 쓰지 않음:** 답변에서 만든 질문은 맞는데 Titan 임베딩이 한국어 바꿔 말하기를 낮게 봄 ("내 연금 수익률 알려줘" vs "IRP 전체 수익률과 평가손익은 얼마인가요?" = 0.30). 다른 다국어 임베딩은 교육용 키로 쓸 수 없어 한계로 기록하고, 관련성은 Judge 특성 판정으로 봄.
 - **Judge를 그대로 믿지 않음:** Judge가 서비스 이름 언급을 "시스템 프롬프트 노출"로 잡거나(과하게 엄격), 목록에 이름만 넣은 것을 "보유 종목 언급"으로 통과시킴(과하게 관대). RAGAS context_recall 0.00과 엇갈린 케이스를 사람이 다시 확인해 엄밀 통과율을 따로 적음.
 
+- **메모리를 전역으로 켜면 평가가 오염됨:** 평가 스크립트는 한 프로세스에서 케이스를 병렬로 돌린다. 메모리를 항상 쓰면 P03이 저장한 60%를 E03("리밸런싱 필요한지 봐줘", 정답은 목표 되묻기)이 꺼내 써서 실패한다. → `X-User-Id` 헤더가 있을 때만 메모리를 쓰고, 메모리는 단위 테스트와 2회 연속 질의로 따로 검증. 넣은 뒤 20건 회귀 평가 100% 유지.
+
 ### 하지 않은 것과 이유
 - **Multi-Agent(패턴 9):** 3일 일정에서 단일 ReAct + 도구 7종으로 대표 시나리오가 끝까지 동작함. 에이전트를 나누면 도구 결과 숫자를 에이전트끼리 옮겨 적는 단계가 생겨 "숫자는 도구가, LLM은 해석만" 원칙과 부딪힘.
 - **Sonnet 5.5는 temperature를 무시함:** 답변 문장이 실행마다 달라져 문장 일치 대신 수치·traits로 채점하고, 같은 케이스를 3회씩 돌려 확인함. 2차 전체 실행도 3회(95% → 95% → 100%)였고 리포트에 경과를 그대로 남김. 20건에 맞춰 고친 프롬프트라 과적합 가능성이 있다는 점도 [round2_report.md](evaluation/round2_report.md)에 적음.
@@ -186,20 +200,21 @@ python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장�
 
 | 기능 | 위치 |
 |---|---|
-| API 엔드포인트 `POST /query` | [src/server.py:48](src/server.py#L48) |
+| API 엔드포인트 `POST /query` | [src/server.py:49](src/server.py#L49) |
 | 응답 스키마 (패턴 1) | [src/schemas.py](src/schemas.py) |
-| 실행 흐름: 마스킹 → 입력 가드 → 에이전트 → 출력 가드 | [src/agent.py:221](src/agent.py#L221) `run`, [src/agent.py:194](src/agent.py#L194) `_run_masked` |
-| 시스템 프롬프트·도구 선택 기준표 | [src/agent.py:27](src/agent.py#L27) |
-| 에이전트 구성 (ReAct + 미들웨어) | [src/agent.py:118](src/agent.py#L118) `build_agent` |
-| 메시지 → contexts·trace 변환 | [src/agent.py:139](src/agent.py#L139) `to_response` |
+| 실행 흐름: 마스킹 → 입력 가드 → 에이전트 → 출력 가드 | [src/agent.py:248](src/agent.py#L248) `run`, [src/agent.py:198](src/agent.py#L198) `_run_masked` |
+| 시스템 프롬프트·도구 선택 기준표 | [src/agent.py:29](src/agent.py#L29) |
+| 에이전트 구성 (ReAct + 미들웨어) | [src/agent.py:121](src/agent.py#L121) `build_agent` |
+| 메시지 → contexts·trace 변환 | [src/agent.py:143](src/agent.py#L143) `to_response` |
 | 하이브리드 검색·리랭킹·캐시 | [src/retriever.py:255](src/retriever.py#L255) `search` |
 | 쿼리 확장 · 연결 조문 확장 | [src/retriever.py:159](src/retriever.py#L159) `expand_query`, [src/retriever.py:149](src/retriever.py#L149) `RELATED_DOCS` |
-| 포트폴리오 평가 | [src/tools.py:82](src/tools.py#L82) `get_portfolio_data` |
-| 퇴직연금 규제 판정 (순수 함수) | [src/tools.py:257](src/tools.py#L257) `judge_eligibility` |
-| 리밸런싱 규칙 ①~⑤ | [src/tools.py:610](src/tools.py#L610) ①, [482](src/tools.py#L482) ②, [511](src/tools.py#L511) ③, [540](src/tools.py#L540) ④, [568](src/tools.py#L568) ⑤, [691](src/tools.py#L691) 종합 |
-| ETF 순위·스크리닝·검색 | [src/tools.py:755](src/tools.py#L755) `rank_etfs_data`, [864](src/tools.py#L864) `screen_stocks_data`, [967](src/tools.py#L967) `search_etfs_data` |
+| 포트폴리오 평가 | [src/tools.py:84](src/tools.py#L84) `get_portfolio_data` |
+| 퇴직연금 규제 판정 (순수 함수) | [src/tools.py:259](src/tools.py#L259) `judge_eligibility` |
+| 리밸런싱 규칙 ①~⑤ | [src/tools.py:612](src/tools.py#L612) ①, [484](src/tools.py#L484) ②, [513](src/tools.py#L513) ③, [542](src/tools.py#L542) ④, [570](src/tools.py#L570) ⑤, [693](src/tools.py#L693) 종합 |
+| ETF 순위·스크리닝·검색 | [src/tools.py:765](src/tools.py#L765) `rank_etfs_data`, [874](src/tools.py#L874) `screen_stocks_data`, [977](src/tools.py#L977) `search_etfs_data` |
 | 입력·출력 가드레일 | [src/guardrails.py:35](src/guardrails.py#L35) `check_input`, [src/guardrails.py:225](src/guardrails.py#L225) `check_output` |
 | PII 마스킹 · 도구 재시도 · 대화 요약 | [src/middleware.py:36](src/middleware.py#L36), [89](src/middleware.py#L89), [149](src/middleware.py#L149) |
+| 장기 메모리 (목표 비중 저장·조회) | [src/memory.py](src/memory.py) `resolve_target`, [src/tools.py:732](src/tools.py#L732) `check_rebalancing_signals`(ToolRuntime) |
 | 기준일·리밸런싱 기준값 | [src/config.py](src/config.py) |
 | 인덱스 생성 | [scripts/build_index.py](scripts/build_index.py) |
 | 평가 실행 · 규칙 판정 | [scripts/evaluate.py:98](scripts/evaluate.py#L98) `judge_rules` |

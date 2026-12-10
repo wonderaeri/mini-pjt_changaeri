@@ -12,8 +12,10 @@ import re
 from functools import lru_cache
 
 import pandas as pd
+from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 
+from src.memory import UserContext, resolve_target
 from src.config import (
     CONCENTRATION_MAX,
     DOCS_DIR,
@@ -688,9 +690,13 @@ def contribution_block(risk_value: int, total_value: int, target: float | None, 
     return out
 
 
-def check_rebalancing_signals_data(target_risk_ratio: float | None = None, new_contribution: float | None = None) -> dict:
-    """리밸런싱 규칙 ①~⑤ 전체. 포트폴리오 CSV와 시세 스냅샷을 내부에서 직접 읽는다."""
-    target = normalize_ratio(target_risk_ratio)
+def check_rebalancing_signals_data(target_risk_ratio: float | None = None, new_contribution: float | None = None,
+                                   user_id: str | None = None, store=None) -> dict:
+    """리밸런싱 규칙 ①~⑤ 전체. 포트폴리오 CSV와 시세 스냅샷을 내부에서 직접 읽는다.
+
+    user_id·store가 있으면 장기 메모리를 쓴다 (src/memory.py): 질문의 목표(0~70%)는 저장하고, 목표가 없으면 저장된 값을 쓴다.
+    """
+    target, memory = resolve_target(normalize_ratio(target_risk_ratio), user_id, store)
     if new_contribution is not None and float(new_contribution) < 0:
         raise ValueError("new_contribution은 0 이상이어야 합니다")
     pf = get_portfolio_data()
@@ -708,7 +714,8 @@ def check_rebalancing_signals_data(target_risk_ratio: float | None = None, new_c
     return {
         "as_of": SNAPSHOT_DATE.isoformat(),
         "basis": f"{SNAPSHOT_DATE.isoformat()} 종가 기준 (미국 지수는 현지 {OVERHEAT_INDEX_END['S&P500'].isoformat()} 종가 기준)",
-        "inputs": {"target_risk_ratio": target, "new_contribution": new_contribution},
+        "inputs": {"target_risk_ratio": target, "new_contribution": new_contribution, "target_source": memory["source"]},
+        "memory": memory,
         "portfolio": {
             "total_value": total_value, "risk_value": risk_value,
             "risk_pct": pf["allocation"]["risk_pct"], "risk_limit_pct": pf["allocation"]["risk_limit_pct"],
@@ -722,7 +729,8 @@ def check_rebalancing_signals_data(target_risk_ratio: float | None = None, new_c
 
 
 @tool
-def check_rebalancing_signals(target_risk_ratio: float | None = None, new_contribution: float | None = None) -> str:
+def check_rebalancing_signals(target_risk_ratio: float | None = None, new_contribution: float | None = None,
+                              runtime: ToolRuntime[UserContext] = None) -> str:
     """내 포트폴리오에 리밸런싱 규칙 5가지를 적용해 신호·근거 수치·조정 금액을 돌려준다. 포트폴리오와 시세는 도구가 직접 읽는다.
 
     규칙: ① 목표 위험자산 비중 ±5%p 밴드와 조정 금액(70% 한도까지 → 목표까지 2단계) ② 52주 최고가 대비 낙폭 −10%/−20%
@@ -735,7 +743,9 @@ def check_rebalancing_signals(target_risk_ratio: float | None = None, new_contri
     - new_contribution: 이번에 새로 넣을 금액(원) (예: "300만 원" → 3000000). 없으면 넣지 않는다.
     "리밸런싱", "얼마나 옮겨야", "200일선 아래 종목", "고점 대비", "과열", "중복", "더 살 여유" 같은 질문에 쓴다.
     """
-    return json.dumps(check_rebalancing_signals_data(target_risk_ratio, new_contribution), ensure_ascii=False)
+    user_id = getattr(getattr(runtime, "context", None), "user_id", None)
+    store = getattr(runtime, "store", None)
+    return json.dumps(check_rebalancing_signals_data(target_risk_ratio, new_contribution, user_id, store), ensure_ascii=False)
 
 
 # ── rank_etfs ──
