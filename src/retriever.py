@@ -88,3 +88,146 @@ def chroma_collection(reset: bool = False):
 
 def load_chunks(path: Path = CHUNKS_PATH) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+# ── 검색 범위 ──
+# regulation: 법령 원문 + 해설·증권사 안내 (근거 조항 인용용). news는 1,170건이라 범위를 나누지 않으면 규정을 밀어낸다.
+SCOPES: dict[str, tuple[str, ...]] = {
+    "regulation": ("regulation", "commentary"),
+    "etf": ("etf",),
+    "news": ("news",),
+    "all": ("regulation", "commentary", "etf", "news"),
+}
+
+# ── 쿼리 확장 (동의어 사전) ──
+# 질의에 키가 있으면 값들을 덧붙인다. BM25·벡터 검색에만 쓰고, 리랭커에는 원래 질의를 준다.
+SYNONYMS: dict[str, tuple[str, ...]] = {
+    "나스닥": ("나스닥100", "NASDAQ-100", "NASDAQ 100"),
+    "s&p": ("S&P500", "S&P 500"),
+    "에스앤피": ("S&P500",),
+    "코스피200": ("KOSPI200", "코스피 200"),
+    "코스피": ("KOSPI",),
+    "레버리지": ("1배를 초과", "음의 배율", "위험평가액", "파생형"),
+    "인버스": ("음의 배율", "1배를 초과", "위험평가액"),
+    "곱버스": ("인버스", "음의 배율"),
+    "해외 etf": ("해외 상장", "국내 거래소 상장"),
+    "해외 상장": ("국내 거래소 상장", "해외 ETF"),
+    "위험자산": ("100분의 70", "위험자산 총투자한도", "적립금 운용방법"),
+    "한도": ("100분의 70", "투자한도"),
+    "안전자산": ("원리금보장", "채권혼합형", "적격 TDF", "100분의 100"),
+    "irp": ("개인형퇴직연금", "IRP"),
+    "dc": ("확정기여형", "DC"),
+    "tdf": ("적격 TDF", "타겟데이트펀드"),
+    "mmf": ("머니마켓", "단기자금"),
+    "머니마켓": ("MMF", "단기자금"),
+    "금값": ("국제 금", "금 현물"),
+    "개정": ("개정안", "입법예고", "완화", "기능강화"),
+    "바뀐다": ("개정", "완화", "기능강화 방안"),
+}
+
+RRF_K = 60
+CANDIDATES = 30  # BM25·벡터 각각 가져오는 후보 수
+RERANK_TOP = 8  # 리랭커에 넣는 후보 수. CPU에서 8개 × 256토큰 ≈ 6초 (12개 × 512토큰은 약 20초, 상위 순위는 같음)
+RERANK_MAX_LEN = 256  # 청크 앞부분(문서 머리말 포함)만 본다
+
+
+def expand_query(query: str) -> str:
+    q = query.lower()
+    extra: list[str] = []
+    for key, words in SYNONYMS.items():
+        if key in q:
+            extra += [w for w in words if w.lower() not in q and w not in extra]
+    return f"{query} {' '.join(extra)}" if extra else query
+
+
+@lru_cache(maxsize=1)
+def _bm25():
+    from rank_bm25 import BM25Okapi
+
+    data = pickle.loads(BM25_PATH.read_bytes())
+    chunks = {c["id"]: c for c in load_chunks()}
+    return BM25Okapi(data["tokens"]), data["ids"], chunks
+
+
+@lru_cache(maxsize=1)
+def _reranker():
+    from sentence_transformers import CrossEncoder
+
+    from src.config import RERANKER_MODEL
+
+    return CrossEncoder(RERANKER_MODEL, max_length=RERANK_MAX_LEN, device="cpu")
+
+
+def warmup() -> None:
+    """서버 시작 때 인덱스·리랭커를 미리 올린다 (첫 질의 지연 방지)."""
+    _bm25()
+    _reranker()
+
+
+def _bm25_search(query: str, types: tuple[str, ...], n: int) -> list[str]:
+    bm25, ids, chunks = _bm25()
+    scores = bm25.get_scores(tokenize(query))
+    order = sorted(range(len(ids)), key=lambda i: scores[i], reverse=True)
+    out = []
+    for i in order:
+        if scores[i] <= 0:
+            break
+        if chunks[ids[i]]["metadata"]["doc_type"] in types:
+            out.append(ids[i])
+            if len(out) >= n:
+                break
+    return out
+
+
+def _vector_search(query: str, types: tuple[str, ...], n: int) -> list[str]:
+    where = {"doc_type": {"$in": list(types)}} if len(types) > 1 else {"doc_type": types[0]}
+    r = chroma_collection().query(query_embeddings=[embed_query(query)], n_results=n, where=where)
+    return r["ids"][0]
+
+
+def rrf(*rankings: list[str], k: int = RRF_K) -> list[tuple[str, float]]:
+    score: dict[str, float] = {}
+    for ranking in rankings:
+        for rank, cid in enumerate(ranking):
+            score[cid] = score.get(cid, 0.0) + 1.0 / (k + rank + 1)
+    return sorted(score.items(), key=lambda x: x[1], reverse=True)
+
+
+def search(query: str, k: int = 5, scope: str = "all", rerank: bool = True) -> dict:
+    """하이브리드 검색 (BM25 + 벡터 → RRF) → 리랭킹 → 상위 k개 청크.
+
+    반환: {"query", "expanded_query", "scope", "results": [{id, doc_id, text, metadata, score}], "timing_s"}
+    같은 문서의 청크가 여러 개 올라오면 점수가 높은 청크 하나만 남긴다 (contexts 중복 방지).
+    """
+    import time
+
+    types = SCOPES.get(scope, SCOPES["all"])
+    t0 = time.time()
+    expanded = expand_query(query)
+    fused = rrf(_bm25_search(expanded, types, CANDIDATES), _vector_search(expanded, types, CANDIDATES))
+    t_hybrid = time.time() - t0
+
+    _, _, chunks = _bm25()
+    cands = [chunks[cid] for cid, _ in fused[: RERANK_TOP if rerank else max(k * 3, k)]]
+    if rerank and cands:
+        scores = _reranker().predict([(query, c["text"]) for c in cands], batch_size=len(cands))
+        ranked = sorted(zip(cands, (float(s) for s in scores)), key=lambda x: x[1], reverse=True)
+    else:
+        fused_score = dict(fused)
+        ranked = [(c, fused_score[c["id"]]) for c in cands]
+
+    results, seen = [], set()
+    for c, s in ranked:
+        if c["doc_id"] in seen:
+            continue
+        seen.add(c["doc_id"])
+        results.append({"id": c["id"], "doc_id": c["doc_id"], "text": c["text"], "metadata": c["metadata"], "score": round(s, 4)})
+        if len(results) >= k:
+            break
+    return {
+        "query": query,
+        "expanded_query": expanded,
+        "scope": scope,
+        "results": results,
+        "timing_s": {"hybrid": round(t_hybrid, 2), "total": round(time.time() - t0, 2)},
+    }

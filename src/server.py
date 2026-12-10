@@ -21,6 +21,17 @@ log = logging.getLogger("pension_navi")
 app = FastAPI(title="연금 내비", description="퇴직연금 Agentic RAG 어시스턴트", version="0.1.0")
 
 
+@app.on_event("startup")
+def _warmup() -> None:
+    """검색 인덱스와 리랭커(약 2.3GB)를 미리 올려 첫 질의 지연을 없앤다."""
+    from src.retriever import warmup
+
+    try:
+        warmup()
+    except Exception:  # 인덱스가 없어도 서버는 뜨게 한다 (retrieve_docs 호출 때 오류)
+        log.exception("warmup failed — scripts/build_index.py를 먼저 실행했는지 확인")
+
+
 @app.get("/health")
 def health() -> dict:
     tracing = os.getenv("LANGSMITH_TRACING", "").lower() == "true" and bool(os.getenv("LANGSMITH_API_KEY"))

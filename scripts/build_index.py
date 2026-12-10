@@ -35,7 +35,7 @@ from src.retriever import (  # noqa: E402
     tokenize,
 )
 
-MAX_CHARS = 1200  # 규정·해설 청크 최대 길이 (머리말 제외)
+MAX_CHARS = 450  # 규정·해설 청크 최대 길이 (머리말 제외). 리랭커 입력 256토큰(한국어 약 400자) 안에 핵심 문장이 들어오게
 SOURCES = [
     ("regulations", DOCS_DIR / "regulations"),
     ("etf", DOCS_DIR / "etf"),

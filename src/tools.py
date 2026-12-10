@@ -137,4 +137,47 @@ def get_portfolio() -> str:
     return json.dumps(get_portfolio_data(), ensure_ascii=False)
 
 
-TOOLS = [get_portfolio]
+# ── retrieve_docs ──
+
+DOC_TYPE_LABEL = {
+    "regulation": "법령 원문",
+    "commentary": "해설·안내 자료 (법령 아님)",
+    "etf": "ETF 상품 정보",
+    "news": "뉴스 (제목·요약만)",
+}
+
+
+def retrieve_docs_data(query: str, scope: str = "all", k: int = 5) -> dict:
+    from src.retriever import search
+
+    r = search(query, k=k, scope=scope)
+    docs = [
+        {
+            "doc_id": x["doc_id"],
+            "종류": DOC_TYPE_LABEL.get(x["metadata"]["doc_type"], x["metadata"]["doc_type"]),
+            "기준일": x["metadata"].get("as_of_date", ""),
+            "출처": x["metadata"].get("source", ""),
+            "text": x["text"],
+        }
+        for x in r["results"]
+    ]
+    return {"query": query, "scope": scope, "expanded_query": r["expanded_query"], "docs": docs, "timing_s": r["timing_s"]}
+
+
+@tool(response_format="content_and_artifact")
+def retrieve_docs(query: str, scope: str = "all") -> tuple[str, list[dict]]:
+    """퇴직연금 규정·해설, ETF 상품 정보, 기준일 뉴스를 검색한다 (BM25 + 벡터 하이브리드, 리랭킹).
+
+    scope로 범위를 고른다:
+    - "regulation": 법령 원문(근로자퇴직급여 보장법·시행령·시행규칙, 퇴직연금감독규정)과 금융위·고용노동부 해설, 증권사 안내.
+      위험자산 70% 한도, 레버리지·인버스·해외 상장 ETF 가능 여부, 안전자산 분류, 제도 개정 같은 '규정 근거'가 필요할 때.
+    - "etf": ETF 상품 정보(기초지수, 총보수, 퇴직연금 투자 가능 여부·위험/안전자산 분류).
+    - "news": 기준일(2026-12-09) 무렵 뉴스 제목·요약. 시장 동향, 보유 종목·기초지수 관련 소식.
+    - "all": 위 전체.
+    결과의 doc_id를 근거로 인용한다. '법령 원문'과 '해설·안내 자료'를 구분해서 인용한다.
+    """
+    data = retrieve_docs_data(query, scope=scope)
+    return json.dumps({k: v for k, v in data.items() if k != "timing_s"}, ensure_ascii=False), data["docs"]
+
+
+TOOLS = [get_portfolio, retrieve_docs]

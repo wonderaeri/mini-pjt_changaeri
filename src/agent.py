@@ -1,6 +1,6 @@
 """메인 에이전트 그래프 (LangGraph · ReAct).
 
-Phase 1 최소 경로: 질문 → get_portfolio → 답변. 도구·가드레일은 뒤 phase에서 붙인다.
+도구: get_portfolio, retrieve_docs (Phase 4). 나머지 도구·가드레일은 뒤 phase에서 붙인다.
 에이전트 메시지 기록에서 contexts(도구 결과)와 trace(단계)를 만들어 QueryResponse로 구조화한다.
 """
 
@@ -31,8 +31,12 @@ SYSTEM_PROMPT = f"""당신은 '연금 내비'입니다. 퇴직연금(DC형·IRP)
 - 도구 결과에 없는 숫자는 말하지 않습니다. 근거가 없으면 모른다고 답합니다.
 - 비율 단위를 지킵니다: 수익률은 %, 비중 차이는 %p.
 
-## 퇴직연금 규정
+## 퇴직연금 규정과 근거
 - 위험자산 한도는 {int(RISK_ASSET_LIMIT * 100)}%입니다 (근로자퇴직급여 보장법 시행규칙 제10조 제1항). 도구 결과에서 한도 초과가 나오면 알립니다.
+- 규정·제도를 설명할 때는 retrieve_docs(scope="regulation")로 근거 문서를 찾고, 찾은 문서에 있는 내용만 말합니다. 기억에 의존해 조항을 말하지 않습니다.
+- 인용할 때 종류를 구분합니다: 법령 원문은 "법령명 제N조 제N항"으로, 해설·증권사 안내 자료는 "(발행기관) 안내 자료 기준"으로 씁니다. 해설 자료를 법 조문처럼 인용하지 않습니다.
+- 현행 규정과 개정 예고·정책 방안(미시행)을 구분합니다.
+- 뉴스는 매체와 발행일을 함께 밝히고, 제목·요약 이상의 내용을 지어내지 않습니다.
 
 ## 답변 형식
 - 한국어로, 핵심 숫자를 먼저 씁니다.
@@ -64,6 +68,7 @@ def to_response(question: str, messages: list[BaseMessage]) -> QueryResponse:
     contexts: list[Context] = []
     trace: list[TraceStep] = []
     calls: dict[str, dict] = {}  # tool_call_id → {name, args}
+    seen_docs: set[str] = set()
 
     for m in messages:
         if isinstance(m, AIMessage):
@@ -79,8 +84,17 @@ def to_response(question: str, messages: list[BaseMessage]) -> QueryResponse:
         elif isinstance(m, ToolMessage):
             name = calls.get(m.tool_call_id, {}).get("name", m.name or "unknown")
             text = _text(m.content)
-            contexts.append(Context(doc_id=f"tool:{name}", text=text))
-            trace.append(TraceStep(step=f"tool_result:{name}", input=name, output=_clip(text)))
+            if name == "retrieve_docs" and isinstance(m.artifact, list):
+                # 검색 문서는 문서별 doc_id로 담는다 (RAGAS 입력, 인용 출처). 같은 문서가 여러 번 검색되면 한 번만.
+                for d in m.artifact:
+                    if d["doc_id"] not in seen_docs:
+                        seen_docs.add(d["doc_id"])
+                        contexts.append(Context(doc_id=d["doc_id"], text=d["text"]))
+                summary = ", ".join(d["doc_id"] for d in m.artifact)
+                trace.append(TraceStep(step="retrieve", input=json.dumps(calls.get(m.tool_call_id, {}).get("args", {}), ensure_ascii=False), output=summary))
+            else:
+                contexts.append(Context(doc_id=f"tool:{name}", text=text))
+                trace.append(TraceStep(step=f"tool_result:{name}", input=name, output=_clip(text)))
 
     answer = _text(messages[-1].content) if messages and isinstance(messages[-1], AIMessage) else ""
     trace.insert(0, TraceStep(step="input", input=question, output=""))

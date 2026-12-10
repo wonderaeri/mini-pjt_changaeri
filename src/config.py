@@ -61,8 +61,8 @@ OVERHEAT_INDEX_END: dict[str, date] = {
 }
 
 # ── 모델 (구현 단계에서 결정, CLAUDE.md §9) ──
-AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
+AWS_REGION = os.getenv("AWS_REGION") or "us-east-1"
 LLM_MODEL = os.getenv("LLM_MODEL", "")
 JUDGE_MODEL = os.getenv("JUDGE_MODEL", "")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "")
-RERANKER_MODEL = os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3")
+RERANKER_MODEL = os.getenv("RERANKER_MODEL") or "BAAI/bge-reranker-v2-m3"  # .env에 빈 값이면 기본 모델
