@@ -192,6 +192,9 @@ Response:
 - 퇴직연금 규제 판정(`check_pension_eligibility`)은 규칙 기반 코드로 구현하고, 근거 조항은 RAG로 인용한다.
   - 규칙 3가지: ① 위험자산 70% 한도 (시행규칙 제10조 제1항. 채권형·적격 TDF는 안전자산 — 감독규정 제11조 제1항) ② 레버리지·인버스 ETF 불가 (감독규정 제9조 제1항 제2호 마목 및 제3호 가목) ③ 해외 상장 ETF 불가 (증권사 안내 기준)
   - ②는 ETF 이름·상품 유형(레버리지·인버스·2X 등)으로 판정한다. ③은 거래소가 국내(KRX)가 아니면 불가로 판정하고, 답변에서 법 조문이 아니라 "증권사 안내 기준"으로 인용한다.
+  - 판정 로직은 순수 함수 하나로 두고 `check_pension_eligibility`와 `rank_etfs`·`search_etfs`가 같이 쓴다.
+- `rank_etfs(by, period, top_n, pension_only=True)`: `pension_only`면 위 판정 함수로 연금 계좌 불가 ETF를 순위에서 뺀다. 반환값에 제외 건수와 이유별 집계를 담는다.
+  - 기간 수익률 = 기준일 종가 ÷ (`SNAPSHOT_DATE` − 기간) 이하 마지막 종가 − 1. 시작일 이전 시세가 없는 ETF는 뺀다. 반환값에 실제 사용한 시작일·종료일을 담아 답변에 기간을 밝힌다.
 
 ### 보안
 - API 키는 `.env`에 두고 커밋하지 않는다. `.gitignore`에 `.env`, `data/market/*.parquet`(용량이 클 경우)를 추가한다.
@@ -217,7 +220,7 @@ README는 다음 섹션을 반드시 포함한다: 무엇을 푸나 / 활용한 
 
 ### Day 8 · 기획 (SERVICE.md, test_queries.csv가 채점 대상)
 - [x] SERVICE.md `[TODO]` 항목 확정
-- [ ] test_queries.csv 15~20건 작성
+- [x] test_queries.csv 15~20건 작성
 - [x] 스냅샷 수집 (기준일 2026-12-09): 시세 (KRX ETF 전체 + KOSPI·S&P500 지수, 최소 250거래일), 뉴스 RSS
 - [x] 규정 문서 수집 → `data/docs/regulations/` (법령 원문 3종 + 해설 3건, §6 규칙대로)
 - [ ] ETF 문서 수집 → `data/docs/etf/`
