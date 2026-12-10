@@ -2,7 +2,7 @@
 
 > 기준 문서: [SERVICE.md](SERVICE.md) (무엇을), [CLAUDE.md](CLAUDE.md) (어떻게). 작업 하나는 30분~1시간 크기로 잡았다.
 > 각 작업의 `확인:` 줄이 완료 기준이다. 확인이 통과하면 체크한다.
-> 현재 상태 (2026-12-10 오후): Phase 1~9 완료. 도구 7종, 입력·출력 가드레일, 도구 재시도·대화 요약 미들웨어 연결됨. 서버 평가 20건 규칙 통과 100% (guardrail 3/3), 도구·수치 정확도 100%. 테스트 108건 통과. 다음 작업: Phase 10 (RAGAS + LLM-as-Judge).
+> 현재 상태 (2026-12-10 오후): Phase 1~10 완료. 1차 평가: 통과율 90% (수동 검토 반영 85%), guardrail 3/3, RAGAS faithfulness 0.855·context_recall 0.794·context_precision 0.984·answer_relevancy 0.566. 테스트 108건 통과. 다음 작업: Phase 11-1 (round1_report.md §7 개선 계획 순서대로).
 
 ---
 
@@ -117,10 +117,13 @@
   - 평가 (2026-12-10, 서버, 20건): 규칙 통과 **100%** (positive 8/8, negative 4/4, edge 5/5, guardrail 3/3), 도구·수치 정확도 100%. 결과: `evaluation/runs/20261210-142326_phase9.json`
 
 ## Phase 10 · 1차 평가
-- [ ] **10-1. RAGAS + LLM-as-Judge 연결.** 4개 지표, `expected_traits` 판정(Judge), 수치 정확도(채점 기준: 소수 둘째 자리, 원 단위, 단위, 부호)를 넣는다.
+- [x] **10-1. RAGAS + LLM-as-Judge 연결.** 4개 지표, `expected_traits` 판정(Judge), 수치 정확도(채점 기준: 소수 둘째 자리, 원 단위, 단위, 부호)를 넣는다.
   - 확인: 전체 케이스에 대해 지표 4개와 통과율이 출력되고 결과 JSON이 저장된다.
-- [ ] **10-2. `round1_report.md`.** 지표, 통과·실패 케이스, 실패 원인, 개선 계획을 쓰고, 버린 접근은 README 회고 메모에 남긴다.
+  - 결과: `scripts/eval_metrics.py` — Judge(Sonnet 4.6, 구조화 출력으로 특성별 통과·근거 + forbidden 의미 위반), RAGAS 0.4.4 4개 지표(reference는 traits의 내용 항목). `evaluate.py`에 연결: 최종 통과 = 규칙 AND Judge, 표에 Judge·RAGAS 열, 요약에 judge_pass_rate·judge_trait_rate·ragas 평균. `--from-run`(저장된 응답 재채점), `--no-judge`, `--no-ragas` 추가. contexts 있는 15건 모두 4개 지표 산출(누락 0). 수치 정확도는 Phase 2 규칙(자릿수·부호·단위 문자열 일치)을 그대로 씀.
+  - 평가기 문제 4건을 고침: Bedrock `stopReason` 미인식(전부 실패) → 종료 판정 함수, 긴 답변 문장 추출 4,096토큰 잘림 → 16,000, RAGAS에 원문 질문(계좌번호) 전달 → 마스킹된 질문, Judge가 서비스 이름을 프롬프트 노출로 판정 → 지침 보강. 고친 뒤 같은 응답을 다시 채점함.
+- [x] **10-2. `round1_report.md`.** 지표, 통과·실패 케이스, 실패 원인, 개선 계획을 쓰고, 버린 접근은 README 회고 메모에 남긴다.
   - 확인: 리포트에 실패 케이스마다 원인과 대응 계획이 한 줄 이상 있다.
+  - 결과: [evaluation/round1_report.md](evaluation/round1_report.md). 통과 90% (18/20) — 실패 P05(감독규정 제11조 미검색·미안내), P07(롱숏 선물 제외 미언급). P06은 Judge 오판(보유 여부 미언급인데 통과)이라 엄밀 통과율 85%를 2차 비교 기준으로 둠. 목표 미달: context_recall 0.794(P06·P05·P07·행동 특성 reference), answer_relevancy 0.566(Titan 임베딩의 한국어 바꿔 말하기 유사도 한계, 근거 수치 포함). faithfulness 낮은 케이스의 근거 없음 문장을 직접 확인: 법령 인용·제안·고지 + P06의 이름 기반 상품 성격 추측. 개선 계획 5단계(프롬프트 → 도구 출력 → 쿼리 확장 → 평가기(효과 분리 보고) → 단건 반복 확인). README에 1차 지표와 Phase 10 회고 4건.
 
 ## Phase 11 · 개선·2차 평가·제출 (Day 10, 15:00 마감)
 - [ ] **11-1. 실패 케이스 개선 (1~2시간, 작업 단위로 쪼개 진행).** 프롬프트, 쿼리 확장, 청킹, 가드레일 순으로 원인별로 고친다.

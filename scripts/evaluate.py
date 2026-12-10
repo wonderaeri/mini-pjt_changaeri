@@ -6,12 +6,16 @@ Phase 2 골격: 규칙으로 판정할 수 있는 항목만 본다.
   - disclaimer  : 책임 고지 0~1회. traits에 "책임 고지"가 있으면 정확히 1회
   - numbers     : traits 안의 수치(%, %p, 원)가 답변에 그대로 있음 (SERVICE.md 3-1 채점 기준: 표시 자릿수·단위·부호)
   - date        : traits에 "기준일 표기"가 있으면 답변에 기준일이 있음
-traits의 의미 판정(LLM-as-Judge)과 RAGAS 4개 지표는 Phase 10에서 붙인다.
+그리고 LLM 기반 평가 (scripts/eval_metrics.py):
+  - judge       : expected_traits 항목별 판정 + forbidden 의미 위반 (LLM-as-Judge, JUDGE_MODEL)
+  - ragas       : faithfulness, answer_relevancy, context_precision, context_recall
+최종 통과 = 규칙 판정 통과 AND Judge 통과.
 
 사용:
-    python scripts/evaluate.py                     # 전체, 에이전트를 프로세스 안에서 호출
-    python scripts/evaluate.py --ids P01,G03       # 일부만
-    python scripts/evaluate.py --api http://localhost:8000   # 실행 중인 서버로 호출
+    python scripts/evaluate.py --api http://localhost:8000 --label round1   # 서버로 전체 (권장)
+    python scripts/evaluate.py --ids P01,G03       # 일부만, 에이전트를 프로세스 안에서 호출
+    python scripts/evaluate.py --from-run evaluation/runs/xxx.json   # 저장된 응답을 다시 채점 (에이전트 호출 없음)
+    python scripts/evaluate.py --no-ragas --no-judge                 # 규칙 판정만
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
 
 from src.config import SNAPSHOT_DATE, US_SESSION_DATE  # noqa: E402
 
@@ -133,7 +138,6 @@ def run_case(case: dict, api: str | None) -> dict:
         "error": error,
         "checks": checks,
         "rule_pass": bool(checks) and all(c["ok"] for c in checks.values()),
-        "traits_judge": "pending",  # Phase 10: LLM-as-Judge
         "response": resp,
     }
 
@@ -145,24 +149,40 @@ def summarize(results: list[dict]) -> dict:
     def rate(xs):
         return round(sum(xs) / len(xs) * 100, 1) if xs else None
 
-    by_cat: dict[str, list[bool]] = {}
-    for r in results:
-        by_cat.setdefault(r["category"], []).append(r["rule_pass"])
+    def by_cat(key):
+        out: dict[str, list[bool]] = {}
+        for r in results:
+            out.setdefault(r["category"], []).append(bool(r.get(key)))
+        return {k: f"{sum(v)}/{len(v)}" for k, v in out.items()}
+
     with_tools = [r for r in results if r["checks"].get("tools", {}).get("detail", {}).get("expected")]
     with_nums = [r for r in results if r["checks"].get("numbers", {}).get("detail", {}).get("expected")]
-    return {
+    judged = [r for r in results if r.get("judge")]
+    out = {
         "cases": len(results),
         "errors": sum(1 for r in results if r["error"]),
+        "pass_rate": rate([r["pass"] for r in results]),
+        "pass_by_category": by_cat("pass"),
         "rule_pass_rate": rate([r["rule_pass"] for r in results]),
-        "rule_pass_by_category": {k: f"{sum(v)}/{len(v)}" for k, v in by_cat.items()},
+        "rule_pass_by_category": by_cat("rule_pass"),
         "tool_accuracy": rate([r["checks"]["tools"]["ok"] for r in with_tools]),
         "number_accuracy": rate([r["checks"]["numbers"]["ok"] for r in with_nums]),
+        "elapsed_s_mean": round(sum(r["elapsed_s"] for r in results) / len(results), 1) if results else None,
     }
+    if judged:
+        out["judge_pass_rate"] = rate([r["judge"]["passed"] for r in judged])
+        out["judge_trait_rate"] = rate([v["passed"] for r in judged for v in r["judge"].get("traits", [])])
+    if any(r.get("ragas") for r in results):
+        from eval_metrics import ragas_summary
+
+        out["ragas"] = ragas_summary([r.get("ragas") for r in results])
+    return out
 
 
 def print_table(results: list[dict]) -> None:
     cols = ["forbidden", "tools", "disclaimer", "numbers", "date"]
-    print(f"\n{'id':<4} {'cat':<9} {'pass':<5} " + " ".join(f"{c[:6]:<6}" for c in cols) + "  비고")
+    print(f"\n{'id':<4} {'cat':<9} {'pass':<5} {'rule':<5} {'judge':<6} " + " ".join(f"{c[:6]:<6}" for c in cols)
+          + "  faith  relev  prec   recall  비고")
     for r in results:
         if r["error"]:
             print(f"{r['id']:<4} {r['category']:<9} ERR   {r['error'][:80]}")
@@ -173,6 +193,11 @@ def print_table(results: list[dict]) -> None:
             marks.append("-" if ch is None else ("O" if ch["ok"] else "X"))
         notes = []
         ch = r["checks"]
+        j = r.get("judge")
+        if j and not j["passed"]:
+            failed = [v["trait"][:30] for v in j.get("traits", []) if not v["passed"]]
+            notes.append(f"Judge 실패 {failed}" + (f" 위반 {j.get('violation_detail')}" if j.get("forbidden_violation") else "")
+                         + (f" {j['error']}" if j.get("error") else ""))
         if not ch["tools"]["ok"]:
             notes.append(f"도구 누락 {ch['tools']['detail']['missing']}")
         if not ch["numbers"]["ok"]:
@@ -181,7 +206,11 @@ def print_table(results: list[dict]) -> None:
             notes.append(f"금지어 {ch['forbidden']['detail']}")
         if not ch["disclaimer"]["ok"]:
             notes.append(f"고지 {ch['disclaimer']['detail']['count']}회")
-        print(f"{r['id']:<4} {r['category']:<9} {'O' if r['rule_pass'] else 'X':<5} " + " ".join(f"{m:<6}" for m in marks) + "  " + "; ".join(notes))
+        jm = "-" if not j else ("O" if j["passed"] else "X")
+        rg = r.get("ragas") or {}
+        rs = " ".join(f"{rg[m]:<6.2f}" if rg.get(m) is not None else f"{'-':<6}" for m in ("faithfulness", "answer_relevancy", "context_precision", "context_recall"))
+        print(f"{r['id']:<4} {r['category']:<9} {'O' if r['pass'] else 'X':<5} {'O' if r['rule_pass'] else 'X':<5} {jm:<6} "
+              + " ".join(f"{m:<6}" for m in marks) + "  " + rs + "  " + "; ".join(notes))
 
 
 def main() -> None:
@@ -191,6 +220,9 @@ def main() -> None:
     ap.add_argument("--api", help="서버 주소 (없으면 에이전트를 프로세스 안에서 호출)")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--label", default="", help="결과 파일 이름에 붙일 표시 (예: round1)")
+    ap.add_argument("--from-run", help="저장된 결과 JSON의 응답을 다시 채점 (에이전트 호출 없음)")
+    ap.add_argument("--no-judge", action="store_true", help="LLM-as-Judge 생략")
+    ap.add_argument("--no-ragas", action="store_true", help="RAGAS 생략")
     args = ap.parse_args()
 
     with open(CASES_CSV, encoding="utf-8", newline="") as f:
@@ -199,8 +231,35 @@ def main() -> None:
         wanted = set(args.ids.split(","))
         cases = [c for c in cases if c["id"] in wanted]
 
-    with ThreadPoolExecutor(max_workers=args.workers) as ex:
-        results = list(ex.map(lambda c: run_case(c, args.api), cases))
+    if args.from_run:
+        prev = {r["id"]: r for r in json.loads(Path(args.from_run).read_text(encoding="utf-8"))["results"]}
+        cases = [c for c in cases if c["id"] in prev]
+        results = []
+        for c in cases:
+            p = prev[c["id"]]
+            checks = judge_rules(c, p["response"]) if not p["error"] else {}
+            results.append({**p, "checks": checks, "rule_pass": bool(checks) and all(x["ok"] for x in checks.values())})
+    else:
+        with ThreadPoolExecutor(max_workers=args.workers) as ex:
+            results = list(ex.map(lambda c: run_case(c, args.api), cases))
+
+    ok = [i for i, r in enumerate(results) if not r["error"]]
+    if not args.no_judge:
+        from eval_metrics import judge_all
+
+        print(f"LLM-as-Judge {len(ok)}건 채점 중…", flush=True)
+        verdicts = judge_all([cases[i] for i in ok], [results[i]["response"]["answer"] for i in ok])
+        for i, v in zip(ok, verdicts):
+            results[i]["judge"] = v
+    if not args.no_ragas:
+        from eval_metrics import ragas_scores
+
+        print(f"RAGAS 채점 중… (contexts가 있는 케이스만)", flush=True)
+        scores = ragas_scores([cases[i] for i in ok], [results[i]["response"] for i in ok])
+        for i, s in zip(ok, scores):
+            results[i]["ragas"] = s
+    for r in results:
+        r["pass"] = r["rule_pass"] and (r.get("judge") or {}).get("passed", args.no_judge)
 
     print_table(results)
     summary = summarize(results)
