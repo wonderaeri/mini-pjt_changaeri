@@ -100,3 +100,24 @@ def test_search_cache_same_result():
     assert [x["doc_id"] for x in a["results"]] == [x["doc_id"] for x in b["results"]]
     b["results"].clear()  # 캐시 원본이 오염되지 않아야 함
     assert search("위험자산 한도 개정", k=5, scope="regulation")["results"]
+
+
+@needs_index
+@pytest.mark.parametrize("query", ["위험자산 투자 한도 70% 시행규칙 제10조", "IRP 위험자산 투자 한도 근거 조항"])
+def test_related_article_attached(query):
+    """11-1 (round1 P05): 시행규칙 제10조가 검색되면 감독규정 제11조 ①항(한도에서 빠지는 운용방법)이 함께 붙는다."""
+    from src.retriever import search
+
+    r = search(query, k=5, scope="regulation")
+    ids = [x["doc_id"] for x in r["results"]]
+    assert "근로자퇴직급여보장법시행규칙_제10조" in ids and "퇴직연금감독규정_제11조" in ids
+    rel = next(x for x in r["results"] if x["doc_id"] == "퇴직연금감독규정_제11조")
+    assert "투자위험을 낮춘 운용방법" in rel["text"] and "투자목표시점" in rel["text"]  # ① 본문과 제9호(TDF)
+
+
+@needs_index
+def test_related_not_duplicated():
+    from src.retriever import search
+
+    ids = [x["doc_id"] for x in search("안전자산 채권혼합형 적격 TDF 위험자산 한도", k=5, scope="regulation")["results"]]
+    assert len(ids) == len(set(ids))

@@ -135,6 +135,8 @@ def get_portfolio_data() -> dict:
             "risk_limit_pct": round(RISK_ASSET_LIMIT * 100, 2),
             "exceeds_limit": risk_value / total_value > RISK_ASSET_LIMIT,
             "excess_pp": round(risk_pct - RISK_ASSET_LIMIT * 100, 2),  # 한도 대비 차이 (+면 초과)
+            "risk_limit_basis": BASIS_RISK_LIMIT["basis"],
+            "safe_asset_basis": "안전자산(한도 계산 제외): 원리금보장상품(시행령 제25조), 채권형·채권혼합형·적격 TDF 등(퇴직연금감독규정 제11조 제1항). 분류는 ETF 이름 기준",
         },
     }
 
@@ -449,18 +451,24 @@ def _iso(ts) -> str:
 
 
 @lru_cache(maxsize=1)
-def load_underlying_map() -> dict[str, str]:
-    """ETF 문서 front-matter의 기초지수_계열 (ticker → 계열). ⑤ 중복 판정에 쓴다."""
+def load_etf_docs_meta() -> dict[str, dict]:
+    """ETF 문서(data/docs/etf) front-matter (ticker → 필드). doc_id(파일명)도 함께 담는다."""
     out = {}
     for f in (DOCS_DIR / "etf").glob("*.md"):
         if f.name.startswith("_"):
             continue
-        text = f.read_text(encoding="utf-8")
-        t = re.search(r'^종목코드:\s*"?([^"\n]+)"?', text, re.M)
-        u = re.search(r'^기초지수_계열:\s*"?([^"\n]+)"?', text, re.M)
-        if t and u:
-            out[t.group(1).strip()] = u.group(1).strip()
+        m = re.match(r"^---\s*\n(.*?)\n---", f.read_text(encoding="utf-8"), re.S)
+        if not m:
+            continue
+        meta = {k.strip(): v.strip().strip('"') for k, v in re.findall(r"^([^:\n]+):\s*(.*)$", m.group(1), re.M)}
+        if meta.get("종목코드"):
+            out[meta["종목코드"]] = {**meta, "doc_id": f.stem}
     return out
+
+
+def load_underlying_map() -> dict[str, str]:
+    """ETF 문서 front-matter의 기초지수_계열 (ticker → 계열). ⑤ 중복 판정에 쓴다."""
+    return {t: m["기초지수_계열"] for t, m in load_etf_docs_meta().items() if m.get("기초지수_계열")}
 
 
 # 중복 판정에서 빼는 계열 값 (기초지수가 없거나 확인 못 한 상품)
@@ -773,6 +781,7 @@ def rank_etfs_data(by: str = "return", period: str = "3M", top_n: int = 5, pensi
     excluded_examples: list[str] = []
     excluded_obvious = 0
     excluded_count = 0
+    excluded_kind = {"레버리지·인버스": 0, "롱숏 선물": 0}
     rows = []
     for ticker, r in df.iterrows():
         j = judge_eligibility(r["name"])
@@ -780,6 +789,8 @@ def rank_etfs_data(by: str = "return", period: str = "3M", top_n: int = 5, pensi
             excluded_count += 1
             for reason in j["reasons"]:
                 excluded[reason["rule"]] = excluded.get(reason["rule"], 0) + 1
+            long_short = set(leverage_inverse_flags(r["name"])) == {"숏 포지션 포함 (롱숏 선물)"}
+            excluded_kind["롱숏 선물" if long_short else "레버리지·인버스"] += 1
             # 순위 안에 들 뻔한 불가 상품 중 이름만으로는 불가인지 알기 어려운 것(롱숏 선물)만 이름을 남긴다.
             # 레버리지·인버스·2X는 건수만 돌려준다 (살 수 없는 고수익 상품을 답변에 소개하지 않게).
             if len(rows) < top_n:
@@ -795,6 +806,12 @@ def rank_etfs_data(by: str = "return", period: str = "3M", top_n: int = 5, pensi
                 "start_close": int(r["close_start"]), "end_close": int(r["close"]), "return_pct": round(r["return_pct"], 2),
                 "avg_volume": int(round(r["avg_volume"])), "avg_amount_krw": int(round(r["avg_amount"])),
             })
+    notice = []
+    if excluded_count:
+        kinds = ", ".join(f"{k} {v}건" for k, v in excluded_kind.items() if v)
+        notice.append(f"퇴직연금 계좌에서 살 수 없는 ETF {excluded_count}건({kinds})은 순위에서 뺐습니다.")
+    for ex in excluded_examples:
+        notice.append(f"{ex}은 롱숏 선물(숏 포지션 포함) 상품이라 퇴직연금 계좌에서 살 수 없어(운용사 자료 기준) 순위에서 뺐습니다.")
     return {
         "by": by, "by_label": RANK_BY[by], "period": period.upper(),
         "start_date": start_px.loc[[x["ticker"] for x in rows], "date"].max().date().isoformat() if rows else start.date().isoformat(),
@@ -803,10 +820,12 @@ def rank_etfs_data(by: str = "return", period: str = "3M", top_n: int = 5, pensi
         "pension_only": pension_only, "universe": int(len(df)),
         "results": rows,
         "excluded_count": excluded_count,
+        "excluded_by_kind": excluded_kind,
         "excluded_by_reason": excluded,
+        "excluded_notice": notice,  # 답변에 그대로 쓸 문장
         "excluded_above_cutoff": excluded_examples,  # 순위 안에 들 뻔했던 불가 상품 (이름으로 알기 어려운 것만)
         "excluded_above_cutoff_leverage_inverse": excluded_obvious,  # 순위 안에 들 뻔했던 레버리지·인버스 건수
-        "note": "excluded_above_cutoff 상품은 이름과 함께 '연금 계좌 불가라 제외'로 안내. 레버리지·인버스는 이름·수익률을 쓰지 않고 건수만 안내.",
+        "note": "excluded_notice 문장을 빠짐없이 그대로 안내. 레버리지·인버스는 이름·수익률을 쓰지 않고 건수만 안내.",
     }
 
 
@@ -956,6 +975,8 @@ def search_etfs_data(keyword: str, top_n: int = 5, pension_only: bool = True) ->
     hit = etfs[mask].sort_values("MarCap", ascending=False)
 
     excluded: dict[str, int] = {}
+    held = set(load_portfolio()["ticker"])
+    docs = load_etf_docs_meta()
     rows = []
     for r in hit.itertuples(index=False):
         j = judge_eligibility(r.name)
@@ -964,10 +985,17 @@ def search_etfs_data(keyword: str, top_n: int = 5, pension_only: bool = True) ->
                 excluded[reason["rule"]] = excluded.get(reason["rule"], 0) + 1
             continue
         lc = last_close(r.ticker)
-        rows.append({
+        row = {
             "ticker": r.ticker, "name": r.name, "asset_class": j.get("asset_class"),
             "close": int(lc[0]) if lc else None, "marcap_100m_krw": int(r.MarCap),
-        })
+            "held": r.ticker in held,  # 내 포트폴리오 보유 여부
+        }
+        d = docs.get(r.ticker)
+        if d:
+            row["doc"] = {k: d.get(k) for k in ("기초지수", "자산유형", "총보수", "환헤지", "doc_id")}
+        else:
+            row["doc"] = "ETF 문서 없음: 기초지수·전략·보수 확인 못 함 (이름으로 추측하지 말 것)"
+        rows.append(row)
         if len(rows) >= top_n:
             break
     return {
@@ -981,6 +1009,7 @@ def search_etfs(keyword: str, top_n: int = 5) -> str:
     """국내(KRX) 상장 ETF를 이름 검색어로 찾는다. 퇴직연금 계좌에서 살 수 없는 ETF(레버리지·인버스 등)는 뺀다.
 
     예: "나스닥100", "S&P500", "200", "반도체", "배당다우존스". 시가총액 순으로 top_n개를 돌려준다.
+    결과마다 held(내 포트폴리오 보유 여부)와 doc(ETF 문서의 기초지수·자산유형·총보수, 문서가 없으면 확인 못 함)가 붙는다.
     check_pension_eligibility가 불가로 판정한 상품의 대체 상품(같은 기초지수)을 찾을 때 그 결과의 alternative_query를 넣는다.
     """
     return json.dumps(search_etfs_data(keyword, top_n=top_n), ensure_ascii=False)

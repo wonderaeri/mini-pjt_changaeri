@@ -127,17 +127,27 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "곱버스": ("인버스", "음의 배율"),
     "해외 etf": ("해외 상장", "국내 거래소 상장"),
     "해외 상장": ("국내 거래소 상장", "해외 ETF"),
-    "위험자산": ("100분의 70", "위험자산 총투자한도", "적립금 운용방법"),
-    "한도": ("100분의 70", "투자한도"),
-    "안전자산": ("원리금보장", "채권혼합형", "적격 TDF", "100분의 100"),
+    "위험자산": ("100분의 70", "위험자산 총투자한도", "적립금 운용방법", "투자위험을 낮춘 운용방법"),
+    "한도": ("100분의 70", "투자한도", "투자위험을 낮춘 운용방법"),
+    # 감독규정 제11조는 '안전자산·채권혼합형·TDF'라는 말 대신 아래 법령 용어를 쓴다
+    "안전자산": ("원리금보장", "투자위험을 낮춘 운용방법", "주식의 투자한도 100분의 50 미만", "투자목표시점"),
+    "채권혼합": ("주식의 투자한도 100분의 50 미만", "투자위험을 낮춘 운용방법"),
     "irp": ("개인형퇴직연금", "IRP"),
     "dc": ("확정기여형", "DC"),
-    "tdf": ("적격 TDF", "타겟데이트펀드"),
+    "tdf": ("적격 TDF", "타겟데이트펀드", "투자목표시점", "자산배분"),
     "mmf": ("머니마켓", "단기자금"),
     "머니마켓": ("MMF", "단기자금"),
     "금값": ("국제 금", "금 현물"),
     "개정": ("개정안", "입법예고", "완화", "기능강화"),
     "바뀐다": ("개정", "완화", "기능강화 방안"),
+}
+
+# ── 연결 조문 확장 ──
+# 한 조문이 다른 조문을 전제로 할 때, 앞 조문이 검색되면 뒤 조문의 해당 항을 함께 붙인다.
+# 시행규칙 제10조(위험자산 70% 한도)는 '투자위험을 낮춘 운용방법'(감독규정 제11조 ①항)을 한도에서 뺀다.
+# 제11조는 '안전자산·채권혼합형·TDF'라는 말을 쓰지 않아 한도 질의로는 검색되지 않는다 (round1 P05).
+RELATED_DOCS: dict[str, list[tuple[str, tuple[int, ...]]]] = {
+    "근로자퇴직급여보장법시행규칙_제10조": [("퇴직연금감독규정_제11조", (0, 1, 2, 3))],  # ①항 제1~10호
 }
 
 RRF_K = 60
@@ -202,6 +212,26 @@ def _vector_search(query: str, types: tuple[str, ...], n: int) -> list[str]:
     where = {"doc_type": {"$in": list(types)}} if len(types) > 1 else {"doc_type": types[0]}
     r = chroma_collection().query(query_embeddings=[embed_query(query)], n_results=n, where=where)
     return r["ids"][0]
+
+
+def _related(results: list[dict], types: tuple[str, ...]) -> list[dict]:
+    """검색 결과에 연결 조문이 빠져 있으면 해당 항의 청크를 이어 붙여 덧붙인다 (k개를 넘을 수 있음)."""
+    _, _, chunks = _bm25()
+    have = {r["doc_id"] for r in results}
+    extra = []
+    for r in results:
+        for doc_id, idxs in RELATED_DOCS.get(r["doc_id"], []):
+            parts = [chunks.get(f"{doc_id}#{i}") for i in idxs]
+            parts = [p for p in parts if p]
+            if doc_id in have or not parts or parts[0]["metadata"]["doc_type"] not in types:
+                continue
+            have.add(doc_id)
+            # 청크마다 붙은 문서 머리말([법령] ... 시행일)은 첫 청크 것만 남긴다
+            head = parts[0]["text"].split("\n", 1)[0]
+            body = "\n".join(p["text"].split("\n", 1)[-1] if i else p["text"] for i, p in enumerate(parts))
+            extra.append({"id": f"{doc_id}#{idxs[0]}-{idxs[-1]}", "doc_id": doc_id, "text": body if body.startswith(head) else f"{head}\n{body}",
+                          "metadata": {**parts[0]["metadata"], "related_to": r["doc_id"]}, "score": None})
+    return extra
 
 
 def rrf(*rankings: list[str], k: int = RRF_K) -> list[tuple[str, float]]:
@@ -277,6 +307,7 @@ def _search(query: str, k: int, scope: str, rerank: bool) -> dict:
         results.append({"id": c["id"], "doc_id": c["doc_id"], "text": c["text"], "metadata": c["metadata"], "score": round(s, 4)})
         if len(results) >= k:
             break
+    results += _related(results, types)
     return {
         "query": query,
         "expanded_query": expanded,

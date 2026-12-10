@@ -19,8 +19,7 @@ venv/
 env/
 
 # ── 생성 산출물 (스크립트로 재생성 가능) ──
-# 시세 스냅샷: 용량이 크면 제외. 평가 재현을 위해 커밋하려면 아래 줄을 지울 것
-data/market/*.parquet
+# 시세 스냅샷(data/market/*.parquet, 약 6MB)은 평가 재현을 위해 커밋한다 (collect_prices.py를 다시 돌리면 값이 바뀜)
 # 벡터·BM25 인덱스 (scripts/build_index.py로 재생성)
 chroma_db/
 data/index/

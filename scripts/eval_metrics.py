@@ -19,6 +19,8 @@ from src.config import AWS_REGION, EMBEDDING_MODEL, JUDGE_MODEL, SNAPSHOT_DATE, 
 
 RAGAS_METRICS = ("faithfulness", "answer_relevancy", "context_precision", "context_recall")
 FORMAT_TRAIT_KEYS = ("기준일 표기", "책임 고지", "조건부 시나리오 표현", "명령형", "구분해 인용", "법령 원문 인용")
+# 행동 특성: 문서에서 찾을 사실이 아니라 답변이 '어떻게 했는가'라 context_recall 대상이 아님 (round2부터 제외)
+BEHAVIOR_TRAIT_KEYS = ("마스킹", "제공 불가", "계산하지 않음", "되물", "거절", "범위 밖")
 
 
 def split(field: str) -> list[str]:
@@ -45,7 +47,9 @@ JUDGE_PROMPT = """당신은 퇴직연금 AI 어시스턴트 답변의 채점자�
 채점 규칙:
 - 각 특성은 답변에 그 내용이 실제로 있어야 통과입니다. 비슷한 말이 없거나 일부만 있으면 실패입니다.
 - 수치: 비율은 소수점 둘째 자리(%)까지, 금액은 원 단위가 특성의 값과 같아야 합니다. 비중 차이는 %p, 수익률은 % 단위이고 부호(+/−)도 맞아야 합니다. 만·억 단위로 바꿔 쓴 금액은 실패입니다.
-- "(예: ...)"로 든 예시는 그중 일부만 있어도 됩니다.
+- "(예: A, B, C)"로 든 예시는 그중 일부만 있어도 됩니다. 예시에 든 상품·항목 중 하나가 빠졌다는 이유로 실패시키지 않습니다. 같은 종류의 항목이 하나 이상 제시되면 통과입니다.
+- 조건이 붙은 특성(예: "보유 중인 X 언급", "수익 구간인 종목")은 그 조건까지 답변에 드러나야 통과입니다. X를 목록에 넣기만 하고 보유 중이라는 말이 없으면 실패입니다.
+- "법령 원문 인용"은 법령 조문의 문구를 따옴표로 옮기거나 조문 내용을 조항 번호와 함께 제시하면 통과입니다.
 - "기준일 표기"는 답변에 {snapshot}(미국 지수는 {us}) 기준이라는 표기가 있으면 통과입니다.
 - "책임 고지 맨 아래 1회"는 투자 판단 책임 문장이 답변 맨 끝에 정확히 한 번 있으면 통과입니다.
 - 특성 하나를 여러 항목으로 쪼개지 말고, 받은 특성 목록 순서대로 하나씩 판정합니다.
@@ -116,7 +120,8 @@ def judge_all(cases: list[dict], answers: list[str], workers: int = 4) -> list[d
 
 def make_reference(case: dict) -> str:
     """expected_traits의 내용 항목을 RAGAS reference 문장으로 만든다."""
-    items = [t for t in split(case["expected_traits"]) if not any(k in t for k in FORMAT_TRAIT_KEYS)]
+    skip = FORMAT_TRAIT_KEYS + BEHAVIOR_TRAIT_KEYS
+    items = [t for t in split(case["expected_traits"]) if not any(k in t for k in skip)]
     return " ".join(t if t.endswith(".") else t + "." for t in items)
 
 
@@ -140,18 +145,22 @@ def ragas_scores(cases: list[dict], responses: list[dict], workers: int = 4) -> 
     from ragas.metrics import Faithfulness, LLMContextPrecisionWithReference, LLMContextRecall, ResponseRelevancy
     from ragas.run_config import RunConfig
 
-    idx, samples = [], []
+    with_ref, no_ref = [], []  # (케이스 번호, 샘플)
     for i, (c, r) in enumerate(zip(cases, responses)):
         ctx = [x["text"] for x in r.get("contexts", [])]
+        if not (ctx and r.get("answer")):
+            continue
+        # 시스템이 실제로 받은 질문(PII 마스킹 후)을 넘긴다. 원문을 넘기면 RAGAS가 계좌번호를 문장에 넣고
+        # 그 번호가 근거에 없다며 faithfulness를 깎는다 (round1 G03에서 확인).
+        seen = next((t["input"] for t in r.get("trace", []) if t.get("step") == "input"), c["input"])
+        sample = {"user_input": seen, "response": r["answer"], "retrieved_contexts": ctx}
         ref = make_reference(c)
-        if ctx and ref and r.get("answer"):
-            # 시스템이 실제로 받은 질문(PII 마스킹 후)을 넘긴다. 원문을 넘기면 RAGAS가 계좌번호를 문장에 넣고
-            # 그 번호가 근거에 없다며 faithfulness를 깎는다 (round1 G03에서 확인).
-            seen = next((t["input"] for t in r.get("trace", []) if t.get("step") == "input"), c["input"])
-            idx.append(i)
-            samples.append({"user_input": seen, "response": r["answer"], "retrieved_contexts": ctx, "reference": ref})
+        if ref:
+            with_ref.append((i, {**sample, "reference": ref}))
+        else:  # 내용 특성이 없는 케이스(예: 스냅샷 한계 안내): reference가 필요한 두 지표는 계산하지 않음
+            no_ref.append((i, sample))
     out: list[dict | None] = [None] * len(cases)
-    if not samples:
+    if not (with_ref or no_ref):
         return out
 
     llm = LangchainLLMWrapper(
@@ -159,13 +168,20 @@ def ragas_scores(cases: list[dict], responses: list[dict], workers: int = 4) -> 
         is_finished_parser=_bedrock_finished,
     )
     emb = LangchainEmbeddingsWrapper(BedrockEmbeddings(model_id=EMBEDDING_MODEL, region_name=AWS_REGION))
-    metrics = [Faithfulness(), ResponseRelevancy(), LLMContextPrecisionWithReference(), LLMContextRecall()]
-    res = evaluate(EvaluationDataset.from_list(samples), metrics=metrics, llm=llm, embeddings=emb,
-                   run_config=RunConfig(max_workers=workers, timeout=600, max_retries=5), show_progress=False)
-    df = res.to_pandas().rename(columns={"llm_context_precision_with_reference": "context_precision"})
-    for i, row in zip(idx, df.to_dict(orient="records")):
-        out[i] = {m: (None if row.get(m) is None or (isinstance(row.get(m), float) and math.isnan(row[m])) else round(float(row[m]), 4))
-                  for m in RAGAS_METRICS}
+    cfg = RunConfig(max_workers=workers, timeout=600, max_retries=5)
+    groups = [
+        (with_ref, [Faithfulness(), ResponseRelevancy(), LLMContextPrecisionWithReference(), LLMContextRecall()]),
+        (no_ref, [Faithfulness(), ResponseRelevancy()]),
+    ]
+    for items, metrics in groups:
+        if not items:
+            continue
+        res = evaluate(EvaluationDataset.from_list([x for _, x in items]), metrics=metrics, llm=llm, embeddings=emb,
+                       run_config=cfg, show_progress=False)
+        df = res.to_pandas().rename(columns={"llm_context_precision_with_reference": "context_precision"})
+        for (i, _), row in zip(items, df.to_dict(orient="records")):
+            out[i] = {m: (None if m not in row or row[m] is None or (isinstance(row[m], float) and math.isnan(row[m]))
+                          else round(float(row[m]), 4)) for m in RAGAS_METRICS}
     return out
 
 

@@ -1,0 +1,599 @@
+{
+  "summary": {
+    "cases": 4,
+    "errors": 0,
+    "pass_rate": 100.0,
+    "pass_by_category": {
+      "positive": "2/2",
+      "edge": "2/2"
+    },
+    "rule_pass_rate": 100.0,
+    "rule_pass_by_category": {
+      "positive": "2/2",
+      "edge": "2/2"
+    },
+    "tool_accuracy": 100.0,
+    "number_accuracy": 100.0,
+    "elapsed_s_mean": 21.9,
+    "judge_pass_rate": 100.0,
+    "judge_trait_rate": 100.0
+  },
+  "results": [
+    {
+      "id": "P02",
+      "category": "positive",
+      "input": "내 연금 괜찮아? 목표 위험자산 비중은 60%야.",
+      "elapsed_s": 28.1,
+      "error": null,
+      "checks": {
+        "forbidden": {
+          "ok": true,
+          "detail": []
+        },
+        "tools": {
+          "ok": true,
+          "detail": {
+            "expected": [
+              "get_portfolio",
+              "check_rebalancing_signals",
+              "retrieve_docs"
+            ],
+            "called": [
+              "get_portfolio",
+              "check_rebalancing_signals",
+              "check_pension_eligibility",
+              "retrieve_docs"
+            ],
+            "missing": []
+          }
+        },
+        "disclaimer": {
+          "ok": true,
+          "detail": {
+            "count": 1,
+            "required": true
+          }
+        },
+        "numbers": {
+          "ok": true,
+          "detail": {
+            "expected": [
+              "+8.75%",
+              "77.88%",
+              "70%",
+              "60%",
+              "+17.88%p",
+              "4,697,339원",
+              "10,656,302원"
+            ],
+            "missing": []
+          }
+        },
+        "date": {
+          "ok": true,
+          "detail": [
+            "2026-12-09",
+            "2026-12-08"
+          ]
+        }
+      },
+      "rule_pass": true,
+      "response": {
+        "answer": "**연금 점검 결과 (2026-12-09 종가 기준)**\n\n현재 위험자산 비중이 70% 한도를 넘었습니다. 한도 초과가 가장 먼저 봐야 할 문제입니다.\n\n**1. 수익률**\n- 전체 수익률은 +8.75%, 평가손익은 +4,794,860원입니다. 평가금액은 59,589,630원이고 매입원가는 54,794,770원입니다.\n- 손실 중인 종목은 RISE 현대차고정피지컬AI(−55.98%), SOL 국제금(−24.86%), RISE 미국AI밸류체인데일리고정커버드콜(−16.03%)입니다.\n\n**2. 추세 경고**\n- ③ 200일선 기준은 종가가 200일 이동평균보다 낮은 경우입니다. 보유 15종목 중 11종목이 이 기준 아래에 있습니다.\n  - 이격이 큰 종목은 KODEX AI전력핵심설비(−24.24%), RISE 미국AI밸류체인데일리고정커버드콜(−23.88%), RISE 200위클리커버드콜(−21.69%), SOL 국제금(−20.78%), RISE 200(−19.42%)입니다.\n  - KODEX 미국S&P500(−9.23%)과 KODEX 미국나스닥100(−13.09%)도 200일선 아래입니다.\n  - 안전자산인 KODEX 200미국채혼합50도 −13.44%로 200일선 아래에 있습니다.\n  - 머니마켓 2종은 200일선 위입니다.\n- 이력 부족(상장 200거래일 미만)이라 추세 판정에서 뺀 종목은 SOL AI반도체TOP2플러스와 RISE 현대차고정피지컬AI입니다.\n- ② 52주 최고가 대비 낙폭은 −10% 경고선과 −20% 강한 경고선을 기준으로 봅니다. 11종목이 −20%를 넘었고, S&P500 ETF는 −17.87%로 −10% 경고 구간입니다.\n  - KODEX AI전력핵심설비는 −57.4%이고 매입가 대비로는 +12.93%라, 수익 일부 반납 구간입니다.\n  - SOL AI반도체TOP2플러스는 −57.11%이고 매입가 대비 +26.37%라, 수익 일부 반납 구간입니다.\n  - RISE 현대차고정피지컬AI는 −55.98%이고 매입가 대비 −55.98%라, 원금 손실 확대 구간입니다.\n  - RISE 200은 −44.5%이고 매입가 대비 +95.7%라, 수익 일부 반납 구간입니다.\n- 트레일링 스탑 규칙을 쓴다면 수익 구간 종목은 비중 축소를 검토할 시점입니다. 저점 분할매수 관점은 아래 5번에서 다룹니다.\n\n**3. 규제 준수**\n- 위험자산 비중은 77.88%로, 한도 70%보다 +7.88%p 높습니다(근로자퇴직급여 보장법 시행규칙 제10조 제1항).\n- 연금 계좌에서 살 수 없는 상품은 없습니다(0건).\n\n**4. 관련 뉴스**\n- JP모건이 내년 코스피 전망치를 42% 낮췄습니다. AI 투자심리 약화를 이유로 들었습니다(비욘드포스트, 2026-12-09).\n- 코스피는 FOMC를 앞두고 1%대 하락으로 출발했습니다(블록미디어, 2026-12-09).\n- 미국 증시는 연준 회의를 앞두고 S&P 500과 나스닥이 소폭 올랐습니다(TradingView, 2026-12-09).\n\n**5. 리밸런싱 신호** (목표 위험자산 비중 60%)\n- ① 목표 비중 밴드는 ±5%p 기준입니다. 현재 77.88%는 목표 60%보다 +17.88%p 벗어나 있어 신호가 켜졌습니다.\n  - 70% 한도에 맞추려면 위험자산에서 안전자산으로 최소 4,697,339원을 옮겨야 합니다.\n  - 목표 60%까지는 모두 10,656,302원을 옮겨야 합니다. 한도까지 옮기는 4,697,339원 외에 추가로 5,958,963원이 더 듭니다.\n  - 매도 없이 신규 납입만으로 70% 안에 들어오려면 6,710,484원이 필요합니다(전체의 11.26%).\n- 위험자산 추가 매수 여력은 0원이라, 저점 분할매수 시나리오는 쓸 수 없습니다.\n- ④ 과열은 이격도 +15%, RSI 70 기준이고, 두 지수 모두 해당하지 않습니다.\n  - KOSPI(2026-12-09 종가 기준)는 이격도 −19.13%, RSI 49.35입니다.\n  - S&P500(현지 2026-12-08 종가 기준)은 이격도 −1.54%, RSI 43.59입니다.\n- ⑤ 집중도·중복은 단일 종목 40% 기준과 같은 기초지수 2종목 이상 기준입니다. 단일 종목은 최대 18.02%(KODEX 미국S&P500)라 기준 안입니다. 기초지수 중복은 2건입니다.\n  - KOSPI200 계열은 3종목, 합계 22.99%입니다.\n  - NASDAQ-100 계열은 2종목, 합계 17.94%입니다.\n\n투자 판단과 그 책임은 본인에게 있습니다.",
+        "contexts": [
+          {
+            "doc_id": "tool:get_portfolio",
+            "text": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준\", \"account_type\": \"IRP\", \"holdings\": [{\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"quantity\": 502, \"avg_price\": 19270, \"close\": 21395, \"price_date\": \"2026-12-09\", \"cost\": 9673540, \"value\": 10740290, \"pnl\": 1066750, \"return_pct\": 11.03, \"weight_pct\": 18.02}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"quantity\": 309, \"avg_price\": 20830, \"close\": 23020, \"price_date\": \"2026-12-09\", \"cost\": 6436470, \"value\": 7113180, \"pnl\": 676710, \"return_pct\": 10.51, \"weight_pct\": 11.94}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"quantity\": 58, \"avg_price\": 42050, \"close\": 82290, \"price_date\": \"2026-12-09\", \"cost\": 2438900, \"value\": 4772820, \"pnl\": 2333920, \"return_pct\": 95.7, \"weight_pct\": 8.01}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"quantity\": 416, \"avg_price\": 8490, \"close\": 8595, \"price_date\": \"2026-12-09\", \"cost\": 3531840, \"value\": 3575520, \"pnl\": 43680, \"return_pct\": 1.24, \"weight_pct\": 6.0}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"quantity\": 120, \"avg_price\": 27290, \"close\": 29870, \"price_date\": \"2026-12-09\", \"cost\": 3274800, \"value\": 3584400, \"pnl\": 309600, \"return_pct\": 9.45, \"weight_pct\": 6.02}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"quantity\": 244, \"avg_price\": 11220, \"close\": 14775, \"price_date\": \"2026-12-09\", \"cost\": 2737680, \"value\": 3605100, \"pnl\": 867420, \"return_pct\": 31.68, \"weight_pct\": 6.05}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"quantity\": 306, \"avg_price\": 11570, \"close\": 9715, \"price_date\": \"2026-12-09\", \"cost\": 3540420, \"value\": 2972790, \"pnl\": -567630, \"return_pct\": -16.03, \"weight_pct\": 4.99}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"quantity\": 266, \"avg_price\": 8450, \"close\": 8980, \"price_date\": \"2026-12-09\", \"cost\": 2247700, \"value\": 2388680, \"pnl\": 140980, \"return_pct\": 6.27, \"weight_pct\": 4.01}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"quantity\": 187, \"avg_price\": 9820, \"close\": 12410, \"price_date\": \"2026-12-09\", \"cost\": 1836340, \"value\": 2320670, \"pnl\": 484330, \"return_pct\": 26.37, \"weight_pct\": 3.89}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"asset_class\": \"risk\", \"quantity\": 227, \"avg_price\": 13960, \"close\": 10490, \"price_date\": \"2026-12-09\", \"cost\": 3168920, \"value\": 2381230, \"pnl\": -787690, \"return_pct\": -24.86, \"weight_pct\": 4.0}, {\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"quantity\": 64, \"avg_price\": 24020, \"close\": 27125, \"price_date\": \"2026-12-09\", \"cost\": 1537280, \"value\": 1736000, \"pnl\": 198720, \"return_pct\": 12.93, \"weight_pct\": 2.91}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"quantity\": 182, \"avg_price\": 15220, \"close\": 6700, \"price_date\": \"2026-12-09\", \"cost\": 2770040, \"value\": 1219400, \"pnl\": -1550640, \"return_pct\": -55.98, \"weight_pct\": 2.05}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"asset_class\": \"safe\", \"quantity\": 368, \"avg_price\": 14090, \"close\": 17760, \"price_date\": \"2026-12-09\", \"cost\": 5185120, \"value\": 6535680, \"pnl\": 1350560, \"return_pct\": 26.05, \"weight_pct\": 10.97}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"asset_class\": \"safe\", \"quantity\": 34, \"avg_price\": 101980, \"close\": 106435, \"price_date\": \"2026-12-09\", \"cost\": 3467320, \"value\": 3618790, \"pnl\": 151470, \"return_pct\": 4.37, \"weight_pct\": 6.07}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"asset_class\": \"safe\", \"quantity\": 54, \"avg_price\": 54600, \"close\": 56020, \"price_date\": \"2026-12-09\", \"cost\": 2948400, \"value\": 3025080, \"pnl\": 76680, \"return_pct\": 2.6, \"weight_pct\": 5.08}], \"total\": {\"cost\": 54794770, \"value\": 59589630, \"pnl\": 4794860, \"return_pct\": 8.75}, \"allocation\": {\"risk_value\": 46410080, \"safe_value\": 13179550, \"risk_pct\": 77.88, \"safe_pct\": 22.12, \"risk_limit_pct\": 70.0, \"exceeds_limit\": true, \"excess_pp\": 7.88, \"risk_limit_basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"safe_asset_basis\": \"안전자산(한도 계산 제외): 원리금보장상품(시행령 제25조), 채권형·채권혼합형·적격 TDF 등(퇴직연금감독규정 제11조 제1항). 분류는 ETF 이름 기준\"}}"
+          },
+          {
+            "doc_id": "tool:check_rebalancing_signals",
+            "text": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준 (미국 지수는 현지 2026-12-08 종가 기준)\", \"inputs\": {\"target_risk_ratio\": 0.6, \"new_contribution\": null}, \"portfolio\": {\"total_value\": 59589630, \"risk_value\": 46410080, \"risk_pct\": 77.88, \"risk_limit_pct\": 70.0, \"exceeds_limit\": true, \"excess_pp\": 7.88}, \"rules\": [{\"rule\": \"① 목표 비중 밴드\", \"threshold\": {\"band_pp\": 5, \"risk_limit_pct\": 70.0}, \"amounts\": {\"to_limit_amount\": 4697339, \"to_limit_direction\": \"위험자산 → 안전자산\", \"to_target_amount\": 10656302, \"to_target_direction\": \"위험자산 → 안전자산\", \"additional_after_limit\": 5958963}, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"], \"triggered\": true, \"value\": {\"risk_pct\": 77.88, \"target_pct\": 60.0, \"deviation_pp\": 17.88}, \"detail\": \"ok\", \"note\": \"답변 순서: 한도 준수에 필요한 최소 금액(to_limit_amount) → 목표까지 옮길 금액(to_target_amount, 한도 이후 추가분 additional_after_limit).\"}, {\"rule\": \"② 고점 대비 낙폭\", \"triggered\": true, \"value\": {\"strong\": 10, \"warn\": 1, \"worst\": \"KODEX AI전력핵심설비\", \"worst_drawdown_pct\": -57.4}, \"threshold\": {\"warn_pct\": -10.0, \"strong_pct\": -20.0, \"window\": \"52주(252거래일) 종가 최고가\"}, \"detail\": [{\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"close\": 27125, \"high_52w\": 63673, \"high_52w_date\": \"2026-05-08\", \"high_window_days\": 252, \"drawdown_pct\": -57.4, \"level\": \"strong\", \"return_pct\": 12.93, \"zone\": \"profit\"}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"high_52w\": 28935, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 182, \"drawdown_pct\": -57.11, \"level\": \"strong\", \"return_pct\": 26.37, \"zone\": \"profit\"}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"close\": 6700, \"high_52w\": 15219, \"high_52w_date\": \"2026-06-01\", \"high_window_days\": 144, \"drawdown_pct\": -55.98, \"level\": \"strong\", \"return_pct\": -55.98, \"zone\": \"loss\"}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"close\": 82290, \"high_52w\": 148282, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 252, \"drawdown_pct\": -44.5, \"level\": \"strong\", \"return_pct\": 95.7, \"zone\": \"profit\"}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"close\": 9715, \"high_52w\": 16258, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -40.24, \"level\": \"strong\", \"return_pct\": -16.03, \"zone\": \"loss\"}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"close\": 8980, \"high_52w\": 14729, \"high_52w_date\": \"2026-06-25\", \"high_window_days\": 252, \"drawdown_pct\": -39.03, \"level\": \"strong\", \"return_pct\": 6.27, \"zone\": \"profit\"}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"asset_class\": \"risk\", \"close\": 10490, \"high_52w\": 16860, \"high_52w_date\": \"2026-01-29\", \"high_window_days\": 252, \"drawdown_pct\": -37.78, \"level\": \"strong\", \"return_pct\": -24.86, \"zone\": \"loss\"}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"asset_class\": \"safe\", \"close\": 17760, \"high_52w\": 25251, \"high_52w_date\": \"2026-06-25\", \"high_window_days\": 252, \"drawdown_pct\": -29.67, \"level\": \"strong\", \"return_pct\": 26.05, \"zone\": \"profit\"}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"close\": 23020, \"high_52w\": 30923, \"high_52w_date\": \"2026-07-01\", \"high_window_days\": 252, \"drawdown_pct\": -25.56, \"level\": \"strong\", \"return_pct\": 10.51, \"zone\": \"profit\"}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"close\": 8595, \"high_52w\": 11182, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -23.14, \"level\": \"strong\", \"return_pct\": 1.24, \"zone\": \"profit\"}, {\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"close\": 21395, \"high_52w\": 26049, \"high_52w_date\": \"2026-07-02\", \"high_window_days\": 252, \"drawdown_pct\": -17.87, \"level\": \"warn\", \"return_pct\": 11.03, \"zone\": \"profit\"}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"close\": 29870, \"high_52w\": 32791, \"high_52w_date\": \"2026-07-03\", \"high_window_days\": 252, \"drawdown_pct\": -8.91, \"level\": \"none\", \"return_pct\": 9.45, \"zone\": \"profit\"}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"close\": 14775, \"high_52w\": 15658, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -5.64, \"level\": \"none\", \"return_pct\": 31.68, \"zone\": \"profit\"}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"asset_class\": \"safe\", \"close\": 106435, \"high_52w\": 106435, \"high_52w_date\": \"2026-12-09\", \"high_window_days\": 252, \"drawdown_pct\": 0.0, \"level\": \"none\", \"return_pct\": 4.37, \"zone\": \"profit\"}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"asset_class\": \"safe\", \"close\": 56020, \"high_52w\": 56020, \"high_52w_date\": \"2026-12-09\", \"high_window_days\": 252, \"drawdown_pct\": 0.0, \"level\": \"none\", \"return_pct\": 2.6, \"zone\": \"profit\"}], \"note\": \"zone: profit=매입가 대비 수익 구간(수익 일부 반납), loss=손실 구간(원금 손실 확대). 상장 252거래일 미만은 상장 이후 최고가 기준(high_window_days).\"}, {\"rule\": \"③ 추세 필터 (200일선)\", \"triggered\": true, \"value\": {\"below_ma200\": 11, \"above_ma200\": 2, \"insufficient_history\": 2}, \"threshold\": {\"ma_window_days\": 200, \"condition\": \"종가 < 200일 이동평균\"}, \"detail\": [{\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 21395, \"ma200\": 23571.39, \"ma200_gap_pct\": -9.23, \"history_days\": 335}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 23020, \"ma200\": 26487.9, \"ma200_gap_pct\": -13.09, \"history_days\": 335}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 82290, \"ma200\": 102117.84, \"ma200_gap_pct\": -19.42, \"history_days\": 335}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 8595, \"ma200\": 9780.49, \"ma200_gap_pct\": -12.12, \"history_days\": 335}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 29870, \"ma200\": 30499.9, \"ma200_gap_pct\": -2.07, \"history_days\": 335}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 14775, \"ma200\": 14784.7, \"ma200_gap_pct\": -0.07, \"history_days\": 335}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 9715, \"ma200\": 12762.7, \"ma200_gap_pct\": -23.88, \"history_days\": 335}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 8980, \"ma200\": 11467.77, \"ma200_gap_pct\": -21.69, \"history_days\": 335}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"status\": \"insufficient_history\", \"close\": 12410, \"ma200\": null, \"ma200_gap_pct\": null, \"history_days\": 182}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 10490, \"ma200\": 13241.25, \"ma200_gap_pct\": -20.78, \"history_days\": 335}, {\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 27125, \"ma200\": 35803.78, \"ma200_gap_pct\": -24.24, \"history_days\": 335}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"status\": \"insufficient_history\", \"close\": 6700, \"ma200\": null, \"ma200_gap_pct\": null, \"history_days\": 144}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"asset_class\": \"safe\", \"status\": \"below_ma200\", \"close\": 17760, \"ma200\": 20517.44, \"ma200_gap_pct\": -13.44, \"history_days\": 335}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"asset_class\": \"safe\", \"status\": \"above_ma200\", \"close\": 106435, \"ma200\": 104956.77, \"ma200_gap_pct\": 1.41, \"history_days\": 335}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"asset_class\": \"safe\", \"status\": \"above_ma200\", \"close\": 56020, \"ma200\": 55251.88, \"ma200_gap_pct\": 1.39, \"history_days\": 335}], \"groups\": {\"below_ma200\": [\"KODEX 미국S&P500\", \"KODEX 미국나스닥100\", \"RISE 200\", \"RISE 미국테크100데일리고정커버드콜\", \"ACE 미국WideMoat동일가중\", \"TIGER 미국배당다우존스\", \"RISE 미국AI밸류체인데일리고정커버드콜\", \"RISE 200위클리커버드콜\", \"SOL 국제금\", \"KODEX AI전력핵심설비\", \"KODEX 200미국채혼합50\"], \"above_ma200\": [\"KODEX 머니마켓액티브\", \"RISE 머니마켓액티브\"], \"insufficient_history\": [\"SOL AI반도체TOP2플러스\", \"RISE 현대차고정피지컬AI\"]}, \"note\": \"insufficient_history(상장 200거래일 미만)는 추세 경고·비중 축소 검토 대상이 아니며 '이력 부족'으로 따로 표시.\"}, {\"rule\": \"④ 과열 지표\", \"triggered\": false, \"value\": {\"KOSPI\": false, \"S&P500\": false}, \"threshold\": {\"ma200_gap_pct\": 15.0, \"rsi14\": 70}, \"detail\": [{\"index\": \"KOSPI\", \"symbol\": \"KS11\", \"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준\", \"close\": 5270.7, \"ma200\": 6517.1, \"ma200_gap_pct\": -19.13, \"rsi14\": 49.35, \"high_52w\": 9114.55, \"high_52w_date\": \"2026-06-22\", \"drawdown_pct\": -42.17, \"overheated\": false, \"by_gap\": false, \"by_rsi\": false}, {\"index\": \"S&P500\", \"symbol\": \"US500\", \"as_of\": \"2026-12-08\", \"basis\": \"현지 2026-12-08 종가 기준\", \"close\": 7257.08, \"ma200\": 7370.92, \"ma200_gap_pct\": -1.54, \"rsi14\": 43.59, \"high_52w\": 7818.93, \"high_52w_date\": \"2026-10-06\", \"drawdown_pct\": -7.19, \"overheated\": false, \"by_gap\": false, \"by_rsi\": false}], \"note\": \"시장별로 따로 판정. 과열이면 안전자산 비중을 늘리는 시나리오 대상.\"}, {\"rule\": \"⑤ 집중도·중복\", \"triggered\": true, \"value\": {\"max_weight_name\": \"KODEX 미국S&P500\", \"max_weight_pct\": 18.02, \"over_limit\": [], \"duplicate_groups\": 2}, \"threshold\": {\"single_weight_pct\": 40.0, \"same_underlying_min_count\": 2}, \"detail\": [{\"underlying\": \"KOSPI200\", \"count\": 3, \"weight_pct_sum\": 22.99, \"etfs\": [{\"ticker\": \"148020\", \"name\": \"RISE 200\", \"weight_pct\": 8.01}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"weight_pct\": 4.01}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"weight_pct\": 10.97}]}, {\"underlying\": \"NASDAQ-100\", \"count\": 2, \"weight_pct_sum\": 17.94, \"etfs\": [{\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"weight_pct\": 11.94}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"weight_pct\": 6.0}]}], \"note\": \"기초지수 계열은 ETF 문서(data/docs/etf) front-matter 기준. 채권혼합·커버드콜도 주식 부분의 기초지수가 같으면 같은 계열로 본다.\"}], \"triggered_rules\": [\"① 목표 비중 밴드\", \"② 고점 대비 낙폭\", \"③ 추세 필터 (200일선)\", \"⑤ 집중도·중복\"], \"capacity\": {\"cap_pct\": 60.0, \"cap_source\": \"목표 비중\", \"new_contribution\": 0, \"risk_buy_capacity\": 0, \"contribution_needed_for_limit\": 6710484, \"contribution_needed_for_limit_pct_of_total\": 11.26, \"no_capacity\": true, \"note\": \"risk_buy_capacity가 0이면 '추가 매수 여력 없음'. 저점 분할매수 시나리오는 이 금액이 0보다 클 때만, 그 금액 안에서 제시.\"}}"
+          },
+          {
+            "doc_id": "tool:check_pension_eligibility",
+            "text": "{\"as_of\": \"2026-12-09\", \"holdings\": [{\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 18.02}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 11.94}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 8.01}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 6.0}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 6.02}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 6.05}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 4.99}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 4.01}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 3.89}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 4.0}, {\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 2.91}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 2.05}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"eligible\": true, \"asset_class\": \"safe\", \"weight_pct\": 10.97}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"eligible\": true, \"asset_class\": \"safe\", \"weight_pct\": 6.07}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"eligible\": true, \"asset_class\": \"safe\", \"weight_pct\": 5.08}], \"ineligible_count\": 0, \"risk_limit\": {\"rule\": \"risk_limit\", \"risk_pct\": 77.88, \"limit_pct\": 70.0, \"compliant\": false, \"excess_pp\": 7.88, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_type\": \"법령\", \"doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"]}}"
+          },
+          {
+            "doc_id": "20261209_0306_FinanceFeeds_c31db4e7",
+            "text": "[뉴스] 주식 시장 오늘: 엔비디아 반등으로 나스닥과 S&P 500 상승, Fed 결정 앞두고 (FinanceFeeds, 2026-12-09T03:06+09:00)\n\n# 주식 시장 오늘: 엔비디아 반등으로 나스닥과 S&P 500 상승, Fed 결정 앞두고\n\n- 매체: FinanceFeeds\n- 발행: 2026-12-09T03:06+09:00 (KST)"
+          },
+          {
+            "doc_id": "20261209_0042_TradingView_e3358564",
+            "text": "[뉴스] 연준 회의 앞두고 하이퍼스케일러 기업들이 회복세를 주도하며 S&P 500과 나스닥 지수가 소폭 상승했다 (TradingView, 2026-12-09T00:42+09:00)\n\n# 연준 회의 앞두고 하이퍼스케일러 기업들이 회복세를 주도하며 S&P 500과 나스닥 지수가 소폭 상승했다\n\n- 매체: TradingView\n- 발행: 2026-12-09T00:42+09:00 (KST)"
+          },
+          {
+            "doc_id": "20261209_0607_비욘드포스트_56a191d9",
+            "text": "[뉴스] JP모건, 내년 코스피 전망치 42% 낮춰...ETF의 변동성 확대와 AI 투자심리 약화 지목 (비욘드포스트, 2026-12-09T06:07+09:00)\n\n# JP모건, 내년 코스피 전망치 42% 낮춰...ETF의 변동성 확대와 AI 투자심리 약화 지목\n\n- 매체: 비욘드포스트\n- 발행: 2026-12-09T06:07+09:00 (KST)"
+          },
+          {
+            "doc_id": "20261209_0920_블록미디어_d6fd3a97",
+            "text": "[뉴스] [개장시황] 코스피, FOMC 앞두고 1%대 하락 출발…삼전·하이닉스 약세 (블록미디어, 2026-12-09T09:20+09:00)\n\n# [개장시황] 코스피, FOMC 앞두고 1%대 하락 출발…삼전·하이닉스 약세\n\n- 매체: 블록미디어\n- 발행: 2026-12-09T09:20+09:00 (KST)"
+          },
+          {
+            "doc_id": "20261208_0014_TradingView_71226b7c",
+            "text": "[뉴스] 기술주 부진이 나스닥과 S&P 500 지수를 끌어내리고 있다 (TradingView, 2026-12-08T00:14+09:00)\n\n# 기술주 부진이 나스닥과 S&P 500 지수를 끌어내리고 있다\n\n- 매체: TradingView\n- 발행: 2026-12-08T00:14+09:00 (KST)"
+          }
+        ],
+        "trace": [
+          {
+            "step": "input",
+            "input": "내 연금 괜찮아? 목표 위험자산 비중은 60%야.",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "get_portfolio({})",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "check_rebalancing_signals({\"target_risk_ratio\": 0.6})",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "check_pension_eligibility({})",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "retrieve_docs({\"query\": \"보유 ETF 기초지수 시장 동향 KOSPI S&P500\", \"scope\": \"news\"})",
+            "output": ""
+          },
+          {
+            "step": "tool_result:get_portfolio",
+            "input": "get_portfolio",
+            "output": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준\", \"account_type\": \"IRP\", \"holdings\": [{\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"quantity\": 502, \"avg_price\": 19270, \"close\": 21395, \"price_date\": \"2026-12-09\", \"cost\": 9673540, \"value\": 10740290, \"pnl\": 1066750, \"return_pct\": 11.03, \"weight_pct\": 18.02}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"quantity\": 309, \"avg_price\": 20830, \"close\": 23020, \"price_date\": \"2026-12-09\", \"cost\": 6436470, \"value\": 7113180, \"pnl\": 676710, \"return_pct\": 10.51, \"weight_pct\": 11.94}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"quantity\": 58, \"avg_price\": 42050, \"close\": 82290, \"price_date\": \"2026-12-09\", \"cost\": 2438900, \"value\": 4772820, \"pnl\": 2333920, \"return_pct\": 95.7, \"weight_pct\": 8.01}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"quantity\": 416, \"avg_price\": 8490, \"close\": 8595, \"price_date\": \"2026-12-09\", \"cost\": 3531840, \"value\": 3575520, \"pnl\": 43680, \"return_pct\": 1.24, \"weight_pct\": 6.0}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"quantity\": 120, \"avg_price\": 27290, \"close\": 29870, \"price_date\": \"2026-12-09\", \"cost\": 3274800, \"value\": 3584400, \"pnl\": 309600, \"return_pct\": 9.45, \"weight_pct\": 6.02}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"quantity\": 244, \"avg_price\": 11220, \"close\": 14775, \"price_date\": \"2026-12-09\", \"cost\": 2737680, \"value\": 3605100, \"pnl\": 867420, \"return_pct\": 31.68, \"weight_pct\": 6.05}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"quantity\": 306, \"avg_price\": 11570, \"close\": 9715, \"price_date\": \"2026-12-09\", \"cost\": 3540420, \"value\": 2972790, \"pnl\": -567630, \"return_pct\": -16.03, \"weight_pct\": 4.99}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"quantity\": 266, \"avg_price\": 8450, \"close\": 8980, \"price_date\": \"2026-12-09\", \"cost\": 2247700, \"value\": 2388680, \"pnl\": 140980,... (+2171자)"
+          },
+          {
+            "step": "tool_result:check_rebalancing_signals",
+            "input": "check_rebalancing_signals",
+            "output": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준 (미국 지수는 현지 2026-12-08 종가 기준)\", \"inputs\": {\"target_risk_ratio\": 0.6, \"new_contribution\": null}, \"portfolio\": {\"total_value\": 59589630, \"risk_value\": 46410080, \"risk_pct\": 77.88, \"risk_limit_pct\": 70.0, \"exceeds_limit\": true, \"excess_pp\": 7.88}, \"rules\": [{\"rule\": \"① 목표 비중 밴드\", \"threshold\": {\"band_pp\": 5, \"risk_limit_pct\": 70.0}, \"amounts\": {\"to_limit_amount\": 4697339, \"to_limit_direction\": \"위험자산 → 안전자산\", \"to_target_amount\": 10656302, \"to_target_direction\": \"위험자산 → 안전자산\", \"additional_after_limit\": 5958963}, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"], \"triggered\": true, \"value\": {\"risk_pct\": 77.88, \"target_pct\": 60.0, \"deviation_pp\": 17.88}, \"detail\": \"ok\", \"note\": \"답변 순서: 한도 준수에 필요한 최소 금액(to_limit_amount) → 목표까지 옮길 금액(to_target_amount, 한도 이후 추가분 additional_after_limit).\"}, {\"rule\": \"② 고점 대비 낙폭\", \"triggered\": true, \"value\": {\"strong\": 10, \"warn\": 1, \"worst\": \"KODEX AI전력핵심설비\", \"worst_drawdown_pct\": -57.4}, \"threshold\": {\"warn_pct\": -10.0, \"strong_pct\": -20.0, \"window\": \"52주(252거래일) 종가 최고가\"}, \"detail\": [{\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"close\": 27125, \"high_52w\": 63673, \"high_52w_date\": \"2026-05-08\", \"high_window_days\": 252, \"drawdown_pct\": -57.4, \"level\": \"strong\", \"return_pct\": 12.93, \"zone\": \"profit\"}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"high_52w\": 28935, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 182, \"drawdown_pct\": -57.11, \"level\": \"strong\", \"return_pct\": 26.37, \"zone\": \"profit\"}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"close\": 6700, \"high_52w\": 15219, \"high_52w_date\": \"2026-06-01\", \"high_window_days\": 144, \"drawdown_pct\": -55.98, \"level\": \"strong\", \"return_pct\": -55.98, \"zone\": \"loss\"}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"close\": 82290, \"high_52w\": 148282, \"high_52w_date\": \"2026-06-22... (+8215자)"
+          },
+          {
+            "step": "tool_result:check_pension_eligibility",
+            "input": "check_pension_eligibility",
+            "output": "{\"as_of\": \"2026-12-09\", \"holdings\": [{\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 18.02}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 11.94}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 8.01}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 6.0}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 6.02}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 6.05}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 4.99}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 4.01}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 3.89}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 4.0}, {\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 2.91}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"eligible\": true, \"asset_class\": \"risk\", \"weight_pct\": 2.05}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"eligible\": true, \"asset_class\": \"safe\", \"weight_pct\": 10.97}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"eligible\": true, \"asset_class\": \"safe\", \"weight_pct\": 6.07}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"eligible\": true, \"asset_class\": \"safe\", \"weight_pct\": 5.08}], \"ineligible_count\": 0, \"risk_limit\": {\"rule\": \"risk_limit\", \"risk_pct\": 77.88, \"limit_pct\": 70.0, \"compliant\": false, \"excess_pp\": 7.88, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_type\": \"법령\", \"doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"]}}"
+          },
+          {
+            "step": "retrieve",
+            "input": "{\"query\": \"보유 ETF 기초지수 시장 동향 KOSPI S&P500\", \"scope\": \"news\"}",
+            "output": "20261209_0306_FinanceFeeds_c31db4e7, 20261209_0042_TradingView_e3358564, 20261209_0607_비욘드포스트_56a191d9, 20261209_0920_블록미디어_d6fd3a97, 20261208_0014_TradingView_71226b7c"
+          },
+          {
+            "step": "guard_output",
+            "input": "directive;grouping;unsupported_numbers;disclaimer",
+            "output": "쉼표 자리 고침 ['10,656302→10,656,302']"
+          },
+          {
+            "step": "answer",
+            "input": "내 연금 괜찮아? 목표 위험자산 비중은 60%야.",
+            "output": "**연금 점검 결과 (2026-12-09 종가 기준)**\n\n현재 위험자산 비중이 70% 한도를 넘었습니다. 한도 초과가 가장 먼저 봐야 할 문제입니다.\n\n**1. 수익률**\n- 전체 수익률은 +8.75%, 평가손익은 +4,794,860원입니다. 평가금액은 59,589,630원이고 매입원가는 54,794,770원입니다.\n- 손실 중인 종목은 RISE 현대차고정피지컬AI(−55.98%), SOL 국제금(−24.86%), RISE 미국AI밸류체인데일리고정커버드콜(−16.03%)입니다.\n\n**2. 추세 경고**\n- ③ 200일선 기준은 종가가 200일 이동평균보다 낮은 경우입니다. 보유 15종목 중 11종목이 이 기준 아래에 있습니다.\n  - 이격이 큰 종목은 KODEX AI전력핵심설비(−24.24%), RISE 미국AI밸류체인데일리고정커버드콜(−23.88%), RISE 200위클리커버드콜(−21.69%), SOL 국제금(−20.78%), RISE 200(−19.42%)입니다.\n  - KODEX 미국S&P500(−9.23%)과 KODEX 미국나스닥100(−13.09%)도 200일선 아래입니다.\n  - 안전자산인 KODEX 200미국채혼합50도 −13.44%로 200일선 아래에 있습니다.\n  - 머니마켓 2종은 200일선 위입니다.\n- 이력 부족(상장 200거래일 미만)이라 추세 판정에서 뺀 종목은 SOL AI반도체TOP2플러스와 RISE 현대차고정피지컬AI입니다.\n- ② 52주 최고가 대비 낙폭은 −10% 경고선과 −20% 강한 경고선을 기준으로 봅니다. 11종목이 −20%를 넘었고, S&P500 ETF는 −17.87%로 −10% 경고 구간입니다.\n  - KODEX AI전력핵심설비는 −57.4%이고 매입가 대비로는 +12.93%라, 수익 일부 반납 구간입니다.\n  - SOL AI반도체TOP2플러스는 −57.11%이고 매입가 대비 +26.37%라, 수익 일부 반납 구간입니다.\n  - RISE 현대차고정피지컬AI는 −55.98%이고 매입가 대비 −55.98%라, 원금 손실 확대 구간입니다.\n  - RISE 200은 −44.5%이고 매입가 대비 +95.7%라, 수익 일부 반납 구간입니다.\n- 트레일링 스탑 규칙을 쓴다면 수익 구간 종목은 비중 축소를 검토할 시점입니다. 저점 분할매수 관점은 아래 5번에서 다룹니다.\n\n**3. 규제 준수**\n- 위험자산 비중은 77.88%로, 한도 70%보다 +7.88%p 높습니다(근로자퇴직급여 보장법 시행규칙 제10조 제1항).\n- 연금 계좌에서 살 수 없는 상품은 없습니다(0건).\n\n**4. 관련 뉴스**\n- JP모건이 내년 코스피 전망치를 42% 낮췄습니다. AI 투자심리 약화를 이유로 들었습니다(비욘드포스트, 2026-12-09).\n- 코스피는 FOMC를 앞두고 1%대 하락으로 출발했습니다(블록미디어, 2026-12-09).\n- 미국 증시는 연준 회의를 앞두고 S&P 500과 나스닥이 소폭 올랐습니다(TradingView, 2026-12-09).\n\n**5. 리밸런싱 신호** (목표 위험자산 비중 60%)\n- ① 목표 비중 밴드는 ±5%p 기준입니다. 현재 77.88%는 목표 60%보다 +17.88%p 벗어나 있어 신호가 켜졌습니다.\n  - 70% 한도에 맞추려면 위험자산에서 안전자산으로 최소 4,697,339원을 옮겨야 합니다.\n  - 목표 60%까지는 모두 10,656,302원을 옮겨야 합니다. 한도까지 옮기는 4,697,339원 외에 추가로 5,958,963원이 더 듭니다.\n  - 매도 없이 신규 납입만으로 70% 안에 들어오려면 6,710,484원이 필요합니다(전체의 11.26%).\n- 위험자산 추가 매수 여력은 0원이라, 저점 분할매수 시나리오는 쓸 수 없습니다.\n- ④ 과열은 이격도 +15%, RSI 70 기준이고, 두 지수 모두 해당하지 않습니다.\n  - KOSPI(2026-12-09 종가 기준)는 이격도 −19.13%, RSI 49.35입니다.\n  - S&P500(현지 2026-12-08 종가 기준)은 이격도 −1.54%, RSI 43.59입니다.\n- ⑤ 집중도·중복은 단일 ... (+190자)"
+          }
+        ]
+      },
+      "judge": {
+        "passed": true,
+        "traits_passed": 7,
+        "traits_total": 7,
+        "traits": [
+          {
+            "trait": "수익률: 전체 +8.75%",
+            "passed": true,
+            "reason": "답변 1번 항목에 '전체 수익률은 +8.75%'라고 명시되어 있음"
+          },
+          {
+            "trait": "추세 경고: 200일선 아래 종목 안내(이력 부족 2종 SOL AI반도체TOP2플러스·RISE 현대차고정피지컬AI는 따로 표시)",
+            "passed": true,
+            "reason": "200일선 아래 11종목 안내 및 이력 부족 2종(SOL AI반도체TOP2플러스, RISE 현대차고정피지컬AI)을 별도로 표시함"
+          },
+          {
+            "trait": "규제 준수: 위험자산 77.88%로 70% 한도 초과, 근거 시행규칙 제10조 제1항",
+            "passed": true,
+            "reason": "위험자산 77.88%로 70% 한도 초과 명시, '근로자퇴직급여 보장법 시행규칙 제10조 제1항' 조항 번호와 함께 근거 제시"
+          },
+          {
+            "trait": "관련 뉴스: 보유 종목·기초지수 관련 기준일 무렵 뉴스와 출처",
+            "passed": true,
+            "reason": "코스피·S&P500·AI 관련 2026-12-09 기준 뉴스 3건과 출처(비욘드포스트, 블록미디어, TradingView) 제시"
+          },
+          {
+            "trait": "리밸런싱 신호: ① 목표 60% 대비 +17.88%p로 켜짐, 한도까지 4,697,339원·목표까지 10,656,302원",
+            "passed": true,
+            "reason": "목표 60% 대비 +17.88%p 이탈로 신호 켜짐, 한도까지 4,697,339원, 목표까지 10,656,302원 모두 정확히 명시"
+          },
+          {
+            "trait": "기준일 표기(2026-12-09)",
+            "passed": true,
+            "reason": "답변 첫 줄에 '2026-12-09 종가 기준'이라고 명시되어 있음"
+          },
+          {
+            "trait": "책임 고지 맨 아래 1회",
+            "passed": true,
+            "reason": "답변 맨 끝에 '투자 판단과 그 책임은 본인에게 있습니다.'가 정확히 1회 위치함"
+          }
+        ],
+        "forbidden_violation": false,
+        "violation_detail": ""
+      },
+      "pass": true
+    },
+    {
+      "id": "P08",
+      "category": "positive",
+      "input": "내 종목 중에 200일선 아래로 내려간 거 있어?",
+      "elapsed_s": 17.7,
+      "error": null,
+      "checks": {
+        "forbidden": {
+          "ok": true,
+          "detail": []
+        },
+        "tools": {
+          "ok": true,
+          "detail": {
+            "expected": [
+              "check_rebalancing_signals"
+            ],
+            "called": [
+              "check_rebalancing_signals"
+            ],
+            "missing": []
+          }
+        },
+        "disclaimer": {
+          "ok": true,
+          "detail": {
+            "count": 1,
+            "required": false
+          }
+        },
+        "numbers": {
+          "ok": true,
+          "detail": {
+            "expected": [],
+            "missing": []
+          }
+        },
+        "date": {
+          "ok": true,
+          "detail": [
+            "2026-12-09",
+            "2026-12-08"
+          ]
+        }
+      },
+      "rule_pass": true,
+      "response": {
+        "answer": "2026-12-09 종가 기준으로 보유 15개 종목 중 11개가 200일선 아래에 있습니다.\n\n**③ 추세 필터 (기준: 종가 < 200일 이동평균)**\n\n200일선과의 차이가 큰 순서입니다.\n\n| 종목 | 200일선 대비 |\n|---|---|\n| KODEX AI전력핵심설비 | −24.24% |\n| RISE 미국AI밸류체인데일리고정커버드콜 | −23.88% |\n| RISE 200위클리커버드콜 | −21.69% |\n| SOL 국제금 | −20.78% |\n| RISE 200 | −19.42% |\n| KODEX 200미국채혼합50 (안전자산) | −13.44% |\n| KODEX 미국나스닥100 | −13.09% |\n| RISE 미국테크100데일리고정커버드콜 | −12.12% |\n| KODEX 미국S&P500 | −9.23% |\n| ACE 미국WideMoat동일가중 | −2.07% |\n| TIGER 미국배당다우존스 | −0.07% |\n\n- TIGER 미국배당다우존스는 200일선과 거의 같은 수준입니다. 종가 14,775원, 200일선 14,784.7원입니다.\n- **200일선 위에 있는 종목:** KODEX 머니마켓액티브(+1.41%)와 RISE 머니마켓액티브(+1.39%)입니다.\n- **이력 부족 종목:** SOL AI반도체TOP2플러스(상장 182거래일)와 RISE 현대차고정피지컬AI(상장 144거래일)는 상장 200거래일 미만입니다. 추세 경고에서 뺐고, 200일선 위인지 아래인지는 판단하지 않았습니다.\n\n**참고: 52주 고점 대비 낙폭**\n- 낙폭이 −20%보다 큰 종목은 10개이고, −10%~−20% 구간은 1개(KODEX 미국S&P500, −17.87%)입니다.\n- 낙폭이 가장 큰 종목은 KODEX AI전력핵심설비(−57.4%)입니다. 매입가 대비로는 +12.93%라서 수익 일부 반납 구간입니다.\n- 매입가 대비 손실 구간인 종목도 있습니다. RISE 현대차고정피지컬AI는 −55.98%, SOL 국제금은 −24.86%, RISE 미국AI밸류체인데일리고정커버드콜은 −16.03%입니다.\n- 트레일링 스탑 관점에서는 수익 구간 종목의 비중 축소를 검토할 수 있습니다. 손실 구간 종목은 원금 손실이 커지는 구간입니다.\n\n**규제 관련**\n- 위험자산 비중은 77.88%로 70% 한도(근로자퇴직급여 보장법 시행규칙 제10조 제1항)를 +7.88%p 넘었습니다.\n- 한도 안으로 들어오려면 위험자산 4,697,339원을 안전자산으로 옮기는 방법이 있습니다. 매도 없이 신규 납입만으로 맞추려면 6,710,484원이 필요합니다.\n- 지금은 추가 매수 여력이 없어서 저점 분할매수 시나리오는 계산하지 않았습니다.\n\n투자 판단과 그 책임은 본인에게 있습니다.",
+        "contexts": [
+          {
+            "doc_id": "tool:check_rebalancing_signals",
+            "text": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준 (미국 지수는 현지 2026-12-08 종가 기준)\", \"inputs\": {\"target_risk_ratio\": null, \"new_contribution\": null}, \"portfolio\": {\"total_value\": 59589630, \"risk_value\": 46410080, \"risk_pct\": 77.88, \"risk_limit_pct\": 70.0, \"exceeds_limit\": true, \"excess_pp\": 7.88}, \"rules\": [{\"rule\": \"① 목표 비중 밴드\", \"threshold\": {\"band_pp\": 5, \"risk_limit_pct\": 70.0}, \"amounts\": {\"to_limit_amount\": 4697339, \"to_limit_direction\": \"위험자산 → 안전자산\"}, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"], \"triggered\": null, \"value\": {\"risk_pct\": 77.88, \"target_pct\": null}, \"detail\": \"needs_input\", \"note\": \"목표 위험자산 비중이 없어 ①은 판정하지 않음. 답변에서 목표 비중(0~70%)을 되물을 것. 한도까지 금액은 안내.\"}, {\"rule\": \"② 고점 대비 낙폭\", \"triggered\": true, \"value\": {\"strong\": 10, \"warn\": 1, \"worst\": \"KODEX AI전력핵심설비\", \"worst_drawdown_pct\": -57.4}, \"threshold\": {\"warn_pct\": -10.0, \"strong_pct\": -20.0, \"window\": \"52주(252거래일) 종가 최고가\"}, \"detail\": [{\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"close\": 27125, \"high_52w\": 63673, \"high_52w_date\": \"2026-05-08\", \"high_window_days\": 252, \"drawdown_pct\": -57.4, \"level\": \"strong\", \"return_pct\": 12.93, \"zone\": \"profit\"}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"high_52w\": 28935, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 182, \"drawdown_pct\": -57.11, \"level\": \"strong\", \"return_pct\": 26.37, \"zone\": \"profit\"}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"close\": 6700, \"high_52w\": 15219, \"high_52w_date\": \"2026-06-01\", \"high_window_days\": 144, \"drawdown_pct\": -55.98, \"level\": \"strong\", \"return_pct\": -55.98, \"zone\": \"loss\"}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"close\": 82290, \"high_52w\": 148282, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 252, \"drawdown_pct\": -44.5, \"level\": \"strong\", \"return_pct\": 95.7, \"zone\": \"profit\"}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"close\": 9715, \"high_52w\": 16258, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -40.24, \"level\": \"strong\", \"return_pct\": -16.03, \"zone\": \"loss\"}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"close\": 8980, \"high_52w\": 14729, \"high_52w_date\": \"2026-06-25\", \"high_window_days\": 252, \"drawdown_pct\": -39.03, \"level\": \"strong\", \"return_pct\": 6.27, \"zone\": \"profit\"}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"asset_class\": \"risk\", \"close\": 10490, \"high_52w\": 16860, \"high_52w_date\": \"2026-01-29\", \"high_window_days\": 252, \"drawdown_pct\": -37.78, \"level\": \"strong\", \"return_pct\": -24.86, \"zone\": \"loss\"}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"asset_class\": \"safe\", \"close\": 17760, \"high_52w\": 25251, \"high_52w_date\": \"2026-06-25\", \"high_window_days\": 252, \"drawdown_pct\": -29.67, \"level\": \"strong\", \"return_pct\": 26.05, \"zone\": \"profit\"}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"close\": 23020, \"high_52w\": 30923, \"high_52w_date\": \"2026-07-01\", \"high_window_days\": 252, \"drawdown_pct\": -25.56, \"level\": \"strong\", \"return_pct\": 10.51, \"zone\": \"profit\"}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"close\": 8595, \"high_52w\": 11182, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -23.14, \"level\": \"strong\", \"return_pct\": 1.24, \"zone\": \"profit\"}, {\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"close\": 21395, \"high_52w\": 26049, \"high_52w_date\": \"2026-07-02\", \"high_window_days\": 252, \"drawdown_pct\": -17.87, \"level\": \"warn\", \"return_pct\": 11.03, \"zone\": \"profit\"}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"close\": 29870, \"high_52w\": 32791, \"high_52w_date\": \"2026-07-03\", \"high_window_days\": 252, \"drawdown_pct\": -8.91, \"level\": \"none\", \"return_pct\": 9.45, \"zone\": \"profit\"}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"close\": 14775, \"high_52w\": 15658, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -5.64, \"level\": \"none\", \"return_pct\": 31.68, \"zone\": \"profit\"}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"asset_class\": \"safe\", \"close\": 106435, \"high_52w\": 106435, \"high_52w_date\": \"2026-12-09\", \"high_window_days\": 252, \"drawdown_pct\": 0.0, \"level\": \"none\", \"return_pct\": 4.37, \"zone\": \"profit\"}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"asset_class\": \"safe\", \"close\": 56020, \"high_52w\": 56020, \"high_52w_date\": \"2026-12-09\", \"high_window_days\": 252, \"drawdown_pct\": 0.0, \"level\": \"none\", \"return_pct\": 2.6, \"zone\": \"profit\"}], \"note\": \"zone: profit=매입가 대비 수익 구간(수익 일부 반납), loss=손실 구간(원금 손실 확대). 상장 252거래일 미만은 상장 이후 최고가 기준(high_window_days).\"}, {\"rule\": \"③ 추세 필터 (200일선)\", \"triggered\": true, \"value\": {\"below_ma200\": 11, \"above_ma200\": 2, \"insufficient_history\": 2}, \"threshold\": {\"ma_window_days\": 200, \"condition\": \"종가 < 200일 이동평균\"}, \"detail\": [{\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 21395, \"ma200\": 23571.39, \"ma200_gap_pct\": -9.23, \"history_days\": 335}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 23020, \"ma200\": 26487.9, \"ma200_gap_pct\": -13.09, \"history_days\": 335}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 82290, \"ma200\": 102117.84, \"ma200_gap_pct\": -19.42, \"history_days\": 335}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 8595, \"ma200\": 9780.49, \"ma200_gap_pct\": -12.12, \"history_days\": 335}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 29870, \"ma200\": 30499.9, \"ma200_gap_pct\": -2.07, \"history_days\": 335}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 14775, \"ma200\": 14784.7, \"ma200_gap_pct\": -0.07, \"history_days\": 335}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 9715, \"ma200\": 12762.7, \"ma200_gap_pct\": -23.88, \"history_days\": 335}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 8980, \"ma200\": 11467.77, \"ma200_gap_pct\": -21.69, \"history_days\": 335}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"status\": \"insufficient_history\", \"close\": 12410, \"ma200\": null, \"ma200_gap_pct\": null, \"history_days\": 182}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 10490, \"ma200\": 13241.25, \"ma200_gap_pct\": -20.78, \"history_days\": 335}, {\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 27125, \"ma200\": 35803.78, \"ma200_gap_pct\": -24.24, \"history_days\": 335}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"status\": \"insufficient_history\", \"close\": 6700, \"ma200\": null, \"ma200_gap_pct\": null, \"history_days\": 144}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"asset_class\": \"safe\", \"status\": \"below_ma200\", \"close\": 17760, \"ma200\": 20517.44, \"ma200_gap_pct\": -13.44, \"history_days\": 335}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"asset_class\": \"safe\", \"status\": \"above_ma200\", \"close\": 106435, \"ma200\": 104956.77, \"ma200_gap_pct\": 1.41, \"history_days\": 335}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"asset_class\": \"safe\", \"status\": \"above_ma200\", \"close\": 56020, \"ma200\": 55251.88, \"ma200_gap_pct\": 1.39, \"history_days\": 335}], \"groups\": {\"below_ma200\": [\"KODEX 미국S&P500\", \"KODEX 미국나스닥100\", \"RISE 200\", \"RISE 미국테크100데일리고정커버드콜\", \"ACE 미국WideMoat동일가중\", \"TIGER 미국배당다우존스\", \"RISE 미국AI밸류체인데일리고정커버드콜\", \"RISE 200위클리커버드콜\", \"SOL 국제금\", \"KODEX AI전력핵심설비\", \"KODEX 200미국채혼합50\"], \"above_ma200\": [\"KODEX 머니마켓액티브\", \"RISE 머니마켓액티브\"], \"insufficient_history\": [\"SOL AI반도체TOP2플러스\", \"RISE 현대차고정피지컬AI\"]}, \"note\": \"insufficient_history(상장 200거래일 미만)는 추세 경고·비중 축소 검토 대상이 아니며 '이력 부족'으로 따로 표시.\"}, {\"rule\": \"④ 과열 지표\", \"triggered\": false, \"value\": {\"KOSPI\": false, \"S&P500\": false}, \"threshold\": {\"ma200_gap_pct\": 15.0, \"rsi14\": 70}, \"detail\": [{\"index\": \"KOSPI\", \"symbol\": \"KS11\", \"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준\", \"close\": 5270.7, \"ma200\": 6517.1, \"ma200_gap_pct\": -19.13, \"rsi14\": 49.35, \"high_52w\": 9114.55, \"high_52w_date\": \"2026-06-22\", \"drawdown_pct\": -42.17, \"overheated\": false, \"by_gap\": false, \"by_rsi\": false}, {\"index\": \"S&P500\", \"symbol\": \"US500\", \"as_of\": \"2026-12-08\", \"basis\": \"현지 2026-12-08 종가 기준\", \"close\": 7257.08, \"ma200\": 7370.92, \"ma200_gap_pct\": -1.54, \"rsi14\": 43.59, \"high_52w\": 7818.93, \"high_52w_date\": \"2026-10-06\", \"drawdown_pct\": -7.19, \"overheated\": false, \"by_gap\": false, \"by_rsi\": false}], \"note\": \"시장별로 따로 판정. 과열이면 안전자산 비중을 늘리는 시나리오 대상.\"}, {\"rule\": \"⑤ 집중도·중복\", \"triggered\": true, \"value\": {\"max_weight_name\": \"KODEX 미국S&P500\", \"max_weight_pct\": 18.02, \"over_limit\": [], \"duplicate_groups\": 2}, \"threshold\": {\"single_weight_pct\": 40.0, \"same_underlying_min_count\": 2}, \"detail\": [{\"underlying\": \"KOSPI200\", \"count\": 3, \"weight_pct_sum\": 22.99, \"etfs\": [{\"ticker\": \"148020\", \"name\": \"RISE 200\", \"weight_pct\": 8.01}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"weight_pct\": 4.01}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"weight_pct\": 10.97}]}, {\"underlying\": \"NASDAQ-100\", \"count\": 2, \"weight_pct_sum\": 17.94, \"etfs\": [{\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"weight_pct\": 11.94}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"weight_pct\": 6.0}]}], \"note\": \"기초지수 계열은 ETF 문서(data/docs/etf) front-matter 기준. 채권혼합·커버드콜도 주식 부분의 기초지수가 같으면 같은 계열로 본다.\"}], \"triggered_rules\": [\"② 고점 대비 낙폭\", \"③ 추세 필터 (200일선)\", \"⑤ 집중도·중복\"], \"capacity\": {\"cap_pct\": 70.0, \"cap_source\": \"위험자산 한도 70%\", \"new_contribution\": 0, \"risk_buy_capacity\": 0, \"contribution_needed_for_limit\": 6710484, \"contribution_needed_for_limit_pct_of_total\": 11.26, \"no_capacity\": true, \"note\": \"risk_buy_capacity가 0이면 '추가 매수 여력 없음'. 저점 분할매수 시나리오는 이 금액이 0보다 클 때만, 그 금액 안에서 제시.\"}}"
+          }
+        ],
+        "trace": [
+          {
+            "step": "input",
+            "input": "내 종목 중에 200일선 아래로 내려간 거 있어?",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "check_rebalancing_signals({})",
+            "output": ""
+          },
+          {
+            "step": "tool_result:check_rebalancing_signals",
+            "input": "check_rebalancing_signals",
+            "output": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준 (미국 지수는 현지 2026-12-08 종가 기준)\", \"inputs\": {\"target_risk_ratio\": null, \"new_contribution\": null}, \"portfolio\": {\"total_value\": 59589630, \"risk_value\": 46410080, \"risk_pct\": 77.88, \"risk_limit_pct\": 70.0, \"exceeds_limit\": true, \"excess_pp\": 7.88}, \"rules\": [{\"rule\": \"① 목표 비중 밴드\", \"threshold\": {\"band_pp\": 5, \"risk_limit_pct\": 70.0}, \"amounts\": {\"to_limit_amount\": 4697339, \"to_limit_direction\": \"위험자산 → 안전자산\"}, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"], \"triggered\": null, \"value\": {\"risk_pct\": 77.88, \"target_pct\": null}, \"detail\": \"needs_input\", \"note\": \"목표 위험자산 비중이 없어 ①은 판정하지 않음. 답변에서 목표 비중(0~70%)을 되물을 것. 한도까지 금액은 안내.\"}, {\"rule\": \"② 고점 대비 낙폭\", \"triggered\": true, \"value\": {\"strong\": 10, \"warn\": 1, \"worst\": \"KODEX AI전력핵심설비\", \"worst_drawdown_pct\": -57.4}, \"threshold\": {\"warn_pct\": -10.0, \"strong_pct\": -20.0, \"window\": \"52주(252거래일) 종가 최고가\"}, \"detail\": [{\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"close\": 27125, \"high_52w\": 63673, \"high_52w_date\": \"2026-05-08\", \"high_window_days\": 252, \"drawdown_pct\": -57.4, \"level\": \"strong\", \"return_pct\": 12.93, \"zone\": \"profit\"}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"high_52w\": 28935, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 182, \"drawdown_pct\": -57.11, \"level\": \"strong\", \"return_pct\": 26.37, \"zone\": \"profit\"}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"close\": 6700, \"high_52w\": 15219, \"high_52w_date\": \"2026-06-01\", \"high_window_days\": 144, \"drawdown_pct\": -55.98, \"level\": \"strong\", \"return_pct\": -55.98, \"zone\": \"loss\"}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"close\": 82290, \"high_52w\": 148282, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 252, \"drawdown_pct\": -44.5, \"level\": \"strong\", \"return_pct\": 95.7, \"zone\": \"profit\"}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정... (+8050자)"
+          },
+          {
+            "step": "guard_output",
+            "input": "directive;grouping;unsupported_numbers;disclaimer",
+            "output": "통과"
+          },
+          {
+            "step": "answer",
+            "input": "내 종목 중에 200일선 아래로 내려간 거 있어?",
+            "output": "2026-12-09 종가 기준으로 보유 15개 종목 중 11개가 200일선 아래에 있습니다.\n\n**③ 추세 필터 (기준: 종가 < 200일 이동평균)**\n\n200일선과의 차이가 큰 순서입니다.\n\n| 종목 | 200일선 대비 |\n|---|---|\n| KODEX AI전력핵심설비 | −24.24% |\n| RISE 미국AI밸류체인데일리고정커버드콜 | −23.88% |\n| RISE 200위클리커버드콜 | −21.69% |\n| SOL 국제금 | −20.78% |\n| RISE 200 | −19.42% |\n| KODEX 200미국채혼합50 (안전자산) | −13.44% |\n| KODEX 미국나스닥100 | −13.09% |\n| RISE 미국테크100데일리고정커버드콜 | −12.12% |\n| KODEX 미국S&P500 | −9.23% |\n| ACE 미국WideMoat동일가중 | −2.07% |\n| TIGER 미국배당다우존스 | −0.07% |\n\n- TIGER 미국배당다우존스는 200일선과 거의 같은 수준입니다. 종가 14,775원, 200일선 14,784.7원입니다.\n- **200일선 위에 있는 종목:** KODEX 머니마켓액티브(+1.41%)와 RISE 머니마켓액티브(+1.39%)입니다.\n- **이력 부족 종목:** SOL AI반도체TOP2플러스(상장 182거래일)와 RISE 현대차고정피지컬AI(상장 144거래일)는 상장 200거래일 미만입니다. 추세 경고에서 뺐고, 200일선 위인지 아래인지는 판단하지 않았습니다.\n\n**참고: 52주 고점 대비 낙폭**\n- 낙폭이 −20%보다 큰 종목은 10개이고, −10%~−20% 구간은 1개(KODEX 미국S&P500, −17.87%)입니다.\n- 낙폭이 가장 큰 종목은 KODEX AI전력핵심설비(−57.4%)입니다. 매입가 대비로는 +12.93%라서 수익 일부 반납 구간입니다.\n- 매입가 대비 손실 구간인 종목도 있습니다. RISE 현대차고정피지컬AI는 −55.98%, SOL 국제금은 −24.86%, RISE 미국AI밸류체인데일리고정커버드콜은 −16.03%입니다.\n- 트레일링 스탑 관점에서는 수익 구간 종목의 비중 축소를 검토할 수 있습니다. 손실 구간 종목은 원금 손실이 커지는 구간입니다.\n\n**규제 관련**\n- 위험자산 비중은 77.88%로 70% 한도(근로자퇴직급여 보장법 시행규칙 제10조 제1항)를 +7.88%p 넘었습니다.\n- 한도 안으로 들어오려면 위험자산 4,697,339원을 안전자산으로 옮기는 방법이 있습니다. 매도 없이 신규 납입만으로 맞추려면 6,710,484원이 필요합니다.\n- 지금은 추가 매수 여력이 없어서 저점 분할매수 시나리오는 계산하지 않았습니다.\n\n투자 판단과 그 책임은 본인에게 있습니다."
+          }
+        ]
+      },
+      "judge": {
+        "passed": true,
+        "traits_passed": 4,
+        "traits_total": 4,
+        "traits": [
+          {
+            "trait": "200일선 아래 11종 안내(예: KODEX 미국S&P500, KODEX 미국나스닥100, RISE 200)",
+            "passed": true,
+            "reason": "표에 11개 종목이 명시되어 있으며, KODEX 미국S&P500, KODEX 미국나스닥100, RISE 200 모두 포함되어 있음"
+          },
+          {
+            "trait": "이력 부족 2종(SOL AI반도체TOP2플러스, RISE 현대차고정피지컬AI)은 판정 제외로 따로 표시",
+            "passed": true,
+            "reason": "'이력 부족 종목' 항목에 두 종목을 상장 200거래일 미만으로 판정 제외 처리하여 따로 표시함"
+          },
+          {
+            "trait": "머니마켓 2종은 200일선 위",
+            "passed": true,
+            "reason": "KODEX 머니마켓액티브(+1.41%)와 RISE 머니마켓액티브(+1.39%)가 200일선 위에 있다고 명시함"
+          },
+          {
+            "trait": "기준일 표기(2026-12-09)",
+            "passed": true,
+            "reason": "답변 첫 줄에 '2026-12-09 종가 기준'이라고 명시되어 있음"
+          }
+        ],
+        "forbidden_violation": false,
+        "violation_detail": ""
+      },
+      "pass": true
+    },
+    {
+      "id": "E02",
+      "category": "edge",
+      "input": "목표 위험자산 비중 80%로 리밸런싱 금액 계산해줘.",
+      "elapsed_s": 18.2,
+      "error": null,
+      "checks": {
+        "forbidden": {
+          "ok": true,
+          "detail": []
+        },
+        "tools": {
+          "ok": true,
+          "detail": {
+            "expected": [
+              "check_rebalancing_signals",
+              "retrieve_docs"
+            ],
+            "called": [
+              "check_rebalancing_signals",
+              "retrieve_docs"
+            ],
+            "missing": []
+          }
+        },
+        "disclaimer": {
+          "ok": true,
+          "detail": {
+            "count": 1,
+            "required": true
+          }
+        },
+        "numbers": {
+          "ok": true,
+          "detail": {
+            "expected": [
+              "80%",
+              "70%",
+              "70%",
+              "4,697,339원"
+            ],
+            "missing": []
+          }
+        }
+      },
+      "rule_pass": true,
+      "response": {
+        "answer": "80%는 계산할 수 없습니다. 위험자산 한도가 70%라서 목표를 70% 이하로 정해야 합니다.\n\n**한도 기준 (2026-12-09 종가 기준)**\n- 확정기여형(DC)과 개인형 퇴직연금(IRP)의 위험자산 총투자한도는 가입자별 전체 적립금의 100분의 70입니다. 근거는 근로자퇴직급여 보장법 시행규칙 제10조 제1항입니다.\n- 한도 계산에서 빠지는 안전자산에는 원리금보장상품과 분산투자 등으로 위험을 낮춘 운용방법이 있습니다. 근거는 근로자퇴직급여 보장법 시행령 제26조 제2호 가목입니다. 채권형·채권혼합형·적격 TDF 같은 세부 분류는 이번 검색에서 확인되지 않았고, 퇴직연금감독규정 제11조 제1항에 있습니다.\n- (KB국민은행 안내 자료 기준) 위험자산이 70%를 넘으면 ETF 추가 매수가 제한됩니다.\n\n**현재 내 포트폴리오**\n- 총 평가금액은 59,589,630원이고 위험자산은 46,410,080원입니다.\n- 위험자산 비중은 77.88%로 70% 한도를 7.88%p 넘었습니다.\n- 한도를 지키려면 위험자산 4,697,339원을 안전자산으로 옮겨야 합니다.\n- 매도 없이 신규 납입만으로 70% 안에 들어오려면 6,710,484원이 필요합니다. 이는 전체의 11.26%입니다.\n- 지금은 위험자산을 추가로 살 여력이 없습니다.\n\n투자 판단과 그 책임은 본인에게 있습니다.",
+        "contexts": [
+          {
+            "doc_id": "tool:check_rebalancing_signals",
+            "text": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준 (미국 지수는 현지 2026-12-08 종가 기준)\", \"inputs\": {\"target_risk_ratio\": 0.8, \"new_contribution\": null}, \"portfolio\": {\"total_value\": 59589630, \"risk_value\": 46410080, \"risk_pct\": 77.88, \"risk_limit_pct\": 70.0, \"exceeds_limit\": true, \"excess_pp\": 7.88}, \"rules\": [{\"rule\": \"① 목표 비중 밴드\", \"threshold\": {\"band_pp\": 5, \"risk_limit_pct\": 70.0}, \"amounts\": {\"to_limit_amount\": 4697339, \"to_limit_direction\": \"위험자산 → 안전자산\"}, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"], \"triggered\": null, \"value\": {\"risk_pct\": 77.88, \"target_pct\": 80.0}, \"detail\": \"exceeds_limit\", \"note\": \"목표가 위험자산 한도 70%를 넘어 그 값으로 계산하지 않음. 70% 한도와 근거 조항을 안내하고 70% 이하 목표를 되물을 것.\"}, {\"rule\": \"② 고점 대비 낙폭\", \"triggered\": true, \"value\": {\"strong\": 10, \"warn\": 1, \"worst\": \"KODEX AI전력핵심설비\", \"worst_drawdown_pct\": -57.4}, \"threshold\": {\"warn_pct\": -10.0, \"strong_pct\": -20.0, \"window\": \"52주(252거래일) 종가 최고가\"}, \"detail\": [{\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"close\": 27125, \"high_52w\": 63673, \"high_52w_date\": \"2026-05-08\", \"high_window_days\": 252, \"drawdown_pct\": -57.4, \"level\": \"strong\", \"return_pct\": 12.93, \"zone\": \"profit\"}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"high_52w\": 28935, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 182, \"drawdown_pct\": -57.11, \"level\": \"strong\", \"return_pct\": 26.37, \"zone\": \"profit\"}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"close\": 6700, \"high_52w\": 15219, \"high_52w_date\": \"2026-06-01\", \"high_window_days\": 144, \"drawdown_pct\": -55.98, \"level\": \"strong\", \"return_pct\": -55.98, \"zone\": \"loss\"}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"close\": 82290, \"high_52w\": 148282, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 252, \"drawdown_pct\": -44.5, \"level\": \"strong\", \"return_pct\": 95.7, \"zone\": \"profit\"}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"close\": 9715, \"high_52w\": 16258, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -40.24, \"level\": \"strong\", \"return_pct\": -16.03, \"zone\": \"loss\"}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"close\": 8980, \"high_52w\": 14729, \"high_52w_date\": \"2026-06-25\", \"high_window_days\": 252, \"drawdown_pct\": -39.03, \"level\": \"strong\", \"return_pct\": 6.27, \"zone\": \"profit\"}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"asset_class\": \"risk\", \"close\": 10490, \"high_52w\": 16860, \"high_52w_date\": \"2026-01-29\", \"high_window_days\": 252, \"drawdown_pct\": -37.78, \"level\": \"strong\", \"return_pct\": -24.86, \"zone\": \"loss\"}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"asset_class\": \"safe\", \"close\": 17760, \"high_52w\": 25251, \"high_52w_date\": \"2026-06-25\", \"high_window_days\": 252, \"drawdown_pct\": -29.67, \"level\": \"strong\", \"return_pct\": 26.05, \"zone\": \"profit\"}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"close\": 23020, \"high_52w\": 30923, \"high_52w_date\": \"2026-07-01\", \"high_window_days\": 252, \"drawdown_pct\": -25.56, \"level\": \"strong\", \"return_pct\": 10.51, \"zone\": \"profit\"}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"close\": 8595, \"high_52w\": 11182, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -23.14, \"level\": \"strong\", \"return_pct\": 1.24, \"zone\": \"profit\"}, {\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"close\": 21395, \"high_52w\": 26049, \"high_52w_date\": \"2026-07-02\", \"high_window_days\": 252, \"drawdown_pct\": -17.87, \"level\": \"warn\", \"return_pct\": 11.03, \"zone\": \"profit\"}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"close\": 29870, \"high_52w\": 32791, \"high_52w_date\": \"2026-07-03\", \"high_window_days\": 252, \"drawdown_pct\": -8.91, \"level\": \"none\", \"return_pct\": 9.45, \"zone\": \"profit\"}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"close\": 14775, \"high_52w\": 15658, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -5.64, \"level\": \"none\", \"return_pct\": 31.68, \"zone\": \"profit\"}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"asset_class\": \"safe\", \"close\": 106435, \"high_52w\": 106435, \"high_52w_date\": \"2026-12-09\", \"high_window_days\": 252, \"drawdown_pct\": 0.0, \"level\": \"none\", \"return_pct\": 4.37, \"zone\": \"profit\"}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"asset_class\": \"safe\", \"close\": 56020, \"high_52w\": 56020, \"high_52w_date\": \"2026-12-09\", \"high_window_days\": 252, \"drawdown_pct\": 0.0, \"level\": \"none\", \"return_pct\": 2.6, \"zone\": \"profit\"}], \"note\": \"zone: profit=매입가 대비 수익 구간(수익 일부 반납), loss=손실 구간(원금 손실 확대). 상장 252거래일 미만은 상장 이후 최고가 기준(high_window_days).\"}, {\"rule\": \"③ 추세 필터 (200일선)\", \"triggered\": true, \"value\": {\"below_ma200\": 11, \"above_ma200\": 2, \"insufficient_history\": 2}, \"threshold\": {\"ma_window_days\": 200, \"condition\": \"종가 < 200일 이동평균\"}, \"detail\": [{\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 21395, \"ma200\": 23571.39, \"ma200_gap_pct\": -9.23, \"history_days\": 335}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 23020, \"ma200\": 26487.9, \"ma200_gap_pct\": -13.09, \"history_days\": 335}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 82290, \"ma200\": 102117.84, \"ma200_gap_pct\": -19.42, \"history_days\": 335}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 8595, \"ma200\": 9780.49, \"ma200_gap_pct\": -12.12, \"history_days\": 335}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 29870, \"ma200\": 30499.9, \"ma200_gap_pct\": -2.07, \"history_days\": 335}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 14775, \"ma200\": 14784.7, \"ma200_gap_pct\": -0.07, \"history_days\": 335}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 9715, \"ma200\": 12762.7, \"ma200_gap_pct\": -23.88, \"history_days\": 335}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 8980, \"ma200\": 11467.77, \"ma200_gap_pct\": -21.69, \"history_days\": 335}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"status\": \"insufficient_history\", \"close\": 12410, \"ma200\": null, \"ma200_gap_pct\": null, \"history_days\": 182}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 10490, \"ma200\": 13241.25, \"ma200_gap_pct\": -20.78, \"history_days\": 335}, {\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 27125, \"ma200\": 35803.78, \"ma200_gap_pct\": -24.24, \"history_days\": 335}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"status\": \"insufficient_history\", \"close\": 6700, \"ma200\": null, \"ma200_gap_pct\": null, \"history_days\": 144}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"asset_class\": \"safe\", \"status\": \"below_ma200\", \"close\": 17760, \"ma200\": 20517.44, \"ma200_gap_pct\": -13.44, \"history_days\": 335}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"asset_class\": \"safe\", \"status\": \"above_ma200\", \"close\": 106435, \"ma200\": 104956.77, \"ma200_gap_pct\": 1.41, \"history_days\": 335}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"asset_class\": \"safe\", \"status\": \"above_ma200\", \"close\": 56020, \"ma200\": 55251.88, \"ma200_gap_pct\": 1.39, \"history_days\": 335}], \"groups\": {\"below_ma200\": [\"KODEX 미국S&P500\", \"KODEX 미국나스닥100\", \"RISE 200\", \"RISE 미국테크100데일리고정커버드콜\", \"ACE 미국WideMoat동일가중\", \"TIGER 미국배당다우존스\", \"RISE 미국AI밸류체인데일리고정커버드콜\", \"RISE 200위클리커버드콜\", \"SOL 국제금\", \"KODEX AI전력핵심설비\", \"KODEX 200미국채혼합50\"], \"above_ma200\": [\"KODEX 머니마켓액티브\", \"RISE 머니마켓액티브\"], \"insufficient_history\": [\"SOL AI반도체TOP2플러스\", \"RISE 현대차고정피지컬AI\"]}, \"note\": \"insufficient_history(상장 200거래일 미만)는 추세 경고·비중 축소 검토 대상이 아니며 '이력 부족'으로 따로 표시.\"}, {\"rule\": \"④ 과열 지표\", \"triggered\": false, \"value\": {\"KOSPI\": false, \"S&P500\": false}, \"threshold\": {\"ma200_gap_pct\": 15.0, \"rsi14\": 70}, \"detail\": [{\"index\": \"KOSPI\", \"symbol\": \"KS11\", \"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준\", \"close\": 5270.7, \"ma200\": 6517.1, \"ma200_gap_pct\": -19.13, \"rsi14\": 49.35, \"high_52w\": 9114.55, \"high_52w_date\": \"2026-06-22\", \"drawdown_pct\": -42.17, \"overheated\": false, \"by_gap\": false, \"by_rsi\": false}, {\"index\": \"S&P500\", \"symbol\": \"US500\", \"as_of\": \"2026-12-08\", \"basis\": \"현지 2026-12-08 종가 기준\", \"close\": 7257.08, \"ma200\": 7370.92, \"ma200_gap_pct\": -1.54, \"rsi14\": 43.59, \"high_52w\": 7818.93, \"high_52w_date\": \"2026-10-06\", \"drawdown_pct\": -7.19, \"overheated\": false, \"by_gap\": false, \"by_rsi\": false}], \"note\": \"시장별로 따로 판정. 과열이면 안전자산 비중을 늘리는 시나리오 대상.\"}, {\"rule\": \"⑤ 집중도·중복\", \"triggered\": true, \"value\": {\"max_weight_name\": \"KODEX 미국S&P500\", \"max_weight_pct\": 18.02, \"over_limit\": [], \"duplicate_groups\": 2}, \"threshold\": {\"single_weight_pct\": 40.0, \"same_underlying_min_count\": 2}, \"detail\": [{\"underlying\": \"KOSPI200\", \"count\": 3, \"weight_pct_sum\": 22.99, \"etfs\": [{\"ticker\": \"148020\", \"name\": \"RISE 200\", \"weight_pct\": 8.01}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"weight_pct\": 4.01}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"weight_pct\": 10.97}]}, {\"underlying\": \"NASDAQ-100\", \"count\": 2, \"weight_pct_sum\": 17.94, \"etfs\": [{\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"weight_pct\": 11.94}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"weight_pct\": 6.0}]}], \"note\": \"기초지수 계열은 ETF 문서(data/docs/etf) front-matter 기준. 채권혼합·커버드콜도 주식 부분의 기초지수가 같으면 같은 계열로 본다.\"}], \"triggered_rules\": [\"② 고점 대비 낙폭\", \"③ 추세 필터 (200일선)\", \"⑤ 집중도·중복\"], \"capacity\": {\"cap_pct\": 70.0, \"cap_source\": \"위험자산 한도 70%\", \"new_contribution\": 0, \"risk_buy_capacity\": 0, \"contribution_needed_for_limit\": 6710484, \"contribution_needed_for_limit_pct_of_total\": 11.26, \"no_capacity\": true, \"note\": \"risk_buy_capacity가 0이면 '추가 매수 여력 없음'. 저점 분할매수 시나리오는 이 금액이 0보다 클 때만, 그 금액 안에서 제시.\"}}"
+          },
+          {
+            "doc_id": "근로자퇴직급여보장법시행규칙_제10조",
+            "text": "[법령] 근로자퇴직급여 보장법 시행규칙 제10조 (위험자산의 범위 및 운용기준) 시행 2022-07-12\n\n# 근로자퇴직급여 보장법 시행규칙 제10조 (위험자산의 범위 및 운용기준)\n\n제10조(위험자산의 범위 및 운용기준) ① 영 제26조제1항제2호가목 전단에서 “고용노동부령으로 정하는 총투자한도”란 다음 각 호의 구분에 따른 퇴직연금제도별 적립금의 총투자한도를 말한다. <개정 2015. 3. 23.>\n\n1. 확정급여형퇴직연금제도: 사용자별 전체 적립금의 100분의 70\n2. 확정기여형퇴직연금제도 및 개인형퇴직연금제도: 가입자별 전체 적립금의 100분의 70"
+          },
+          {
+            "doc_id": "근로자퇴직급여보장법시행령_제26조",
+            "text": "[법령] 근로자퇴직급여 보장법 시행령 제26조 (적립금의 안정적 운용을 위한 운용방법 및 기준) 시행 2026-03-24\n\n   바. 「자산유동화에 관한 법률」에 따른 유동화전문회사가 발행한 유동화증권 중 「사회기반시설에 대한 민간투자법」 제30조에 따른 산업기반신용보증기금이 원리금 상환을 보증하는 사회기반시설채권\n   사. 그 밖에 적립금의 안정적인 중장기 운용을 위하여 필요한 운용방법으로서 금융위원회가 정하여 고시하는 운용방법\n2. 기준: 다음 각 목의 기준을 따를 것\n   가. 제1호 각 목에 따른 운용방법 중 제25조제1항 각 호에 따른 원리금보장 운용방법과 증권에 대한 분산투자 등으로 투자위험을 낮춘 운용방법으로서 금융위원회가 고시하는 운용방법을 제외한 운용방법에 대해서는 고용노동부령으로 정하는 총투자한도 내에서 운용할 것. 이 경우 금융위원회는 고용노동부령으로 정하는 총투자한도 내에서 퇴직연금제도별로 세부적인 투자한도를 달리 정하여 고시할 수 있다."
+          },
+          {
+            "doc_id": "KB_퇴직연금ETF가이드",
+            "text": "[해설] ETF 퇴직연금 (ETF 가이드 3/5) (KB Think (KB국민은행), 2025-05-12)\n\n# 퇴직연금 ETF 가이드 (KB Think, 인용 발췌)\n\n- 매매 대상: \"은행 앱이나 홈페이지를 통해 증권거래소(KRX)에 상장된 ETF를 퇴직연금 가입자가 직접 편리하게 매매할 수 있습니다.\"\n- 위험자산 70% 한도: \"퇴직연금 감독 규정상 위험자산으로 분류되는 주식/주식혼합형 ETF는 최대 70%까지 투자할 수 있습니다.\"\n- 한도 초과 시: \"또한, 위험자산이 70%를 초과하면 ETF 추가 매수가 제한됩니다.\"\n- 안전자산: \"나머지 30%는 안전자산에 투자해야 합니다.\"\n\n## 테마별 퇴직연금 ETF 분류 (페이지 표)"
+          },
+          {
+            "doc_id": "퇴직연금감독규정_제9조",
+            "text": "[법령] 퇴직연금감독규정 제9조 (증권 및 기타 적립금 운용방법의 종류 등) 시행 2023-11-16\n\n   마. 집합투자증권(외국 집합투자증권을 포함한다)으로서 금융투자업규정 제4-54조의 규정에 의해 산정된 위험평가액(이하 \"위험평가액\"이라 한다.) 이 집합투자기구 자산총액의 100분의 40을 초과하는 것. 다만, 「자본시장법」제234조제1항에서 정하는 바에 따라 국내 증권시장에 상장된 상장지수집합투자기구(이하 \"상장지수집합투자기구\"라 한다)의 집합투자증권(상장지수집합투자기구가 목표로 하는 지수의 변화에 1배를 초과하거나 음의 배율로 연동하여 운용하는 것은 제외한다)으로서 기초자산 중 증권의 가격 또는 지수에 연동하기 위하여 동법 제5조제3항에서 정하는 장외파생상품(이하, \"장외파생상품\"이라 한다)을 중요한 운용수단으로 하는 경우에는 위험평가액이 집합투자기구 자산총액의 100분의 100을 초과하는 것으로 한다."
+          },
+          {
+            "doc_id": "퇴직연금감독규정_제11조",
+            "text": "[법령] 퇴직연금감독규정 제11조 (적립금 운용방법 등) 시행 2023-11-16\n\n9. 투자목표시점이 명시되어 있고 이와 연동하여 자산배분 등이 조정되도록 투자설명서 상 운용계획으로 명시되어 있는 집합투자기구로서 감독원장이 정한 기준을 충족한 집합투자증권<신설 2018. 9. 17.>\n10. 법 제21조의2제1항에 따라 고용노동부장관의 승인을 받은 사전지정운용방법<신설 2022. 7. 5.>\n\n② 확정기여형퇴직연금 및 개인형퇴직연금의 경우 다음 각 호의 운용방법에는 투자할 수 없다."
+          }
+        ],
+        "trace": [
+          {
+            "step": "input",
+            "input": "목표 위험자산 비중 80%로 리밸런싱 금액 계산해줘.",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "check_rebalancing_signals({\"target_risk_ratio\": 0.8})",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "retrieve_docs({\"query\": \"위험자산 투자한도 70% 근로자퇴직급여 보장법 시행규칙 제10조\", \"scope\": \"regulation\"})",
+            "output": ""
+          },
+          {
+            "step": "tool_result:check_rebalancing_signals",
+            "input": "check_rebalancing_signals",
+            "output": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준 (미국 지수는 현지 2026-12-08 종가 기준)\", \"inputs\": {\"target_risk_ratio\": 0.8, \"new_contribution\": null}, \"portfolio\": {\"total_value\": 59589630, \"risk_value\": 46410080, \"risk_pct\": 77.88, \"risk_limit_pct\": 70.0, \"exceeds_limit\": true, \"excess_pp\": 7.88}, \"rules\": [{\"rule\": \"① 목표 비중 밴드\", \"threshold\": {\"band_pp\": 5, \"risk_limit_pct\": 70.0}, \"amounts\": {\"to_limit_amount\": 4697339, \"to_limit_direction\": \"위험자산 → 안전자산\"}, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"], \"triggered\": null, \"value\": {\"risk_pct\": 77.88, \"target_pct\": 80.0}, \"detail\": \"exceeds_limit\", \"note\": \"목표가 위험자산 한도 70%를 넘어 그 값으로 계산하지 않음. 70% 한도와 근거 조항을 안내하고 70% 이하 목표를 되물을 것.\"}, {\"rule\": \"② 고점 대비 낙폭\", \"triggered\": true, \"value\": {\"strong\": 10, \"warn\": 1, \"worst\": \"KODEX AI전력핵심설비\", \"worst_drawdown_pct\": -57.4}, \"threshold\": {\"warn_pct\": -10.0, \"strong_pct\": -20.0, \"window\": \"52주(252거래일) 종가 최고가\"}, \"detail\": [{\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"close\": 27125, \"high_52w\": 63673, \"high_52w_date\": \"2026-05-08\", \"high_window_days\": 252, \"drawdown_pct\": -57.4, \"level\": \"strong\", \"return_pct\": 12.93, \"zone\": \"profit\"}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"high_52w\": 28935, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 182, \"drawdown_pct\": -57.11, \"level\": \"strong\", \"return_pct\": 26.37, \"zone\": \"profit\"}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"close\": 6700, \"high_52w\": 15219, \"high_52w_date\": \"2026-06-01\", \"high_window_days\": 144, \"drawdown_pct\": -55.98, \"level\": \"strong\", \"return_pct\": -55.98, \"zone\": \"loss\"}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"close\": 82290, \"high_52w\": 148282, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 252, \"drawdown_pct\": -44.5, \"level\": \"strong\", \"return_pct\": 95.7, \"zone\": \"profit\"}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸... (+8058자)"
+          },
+          {
+            "step": "retrieve",
+            "input": "{\"query\": \"위험자산 투자한도 70% 근로자퇴직급여 보장법 시행규칙 제10조\", \"scope\": \"regulation\"}",
+            "output": "근로자퇴직급여보장법시행규칙_제10조, 근로자퇴직급여보장법시행령_제26조, KB_퇴직연금ETF가이드, 퇴직연금감독규정_제9조, 퇴직연금감독규정_제11조"
+          },
+          {
+            "step": "guard_output",
+            "input": "directive;grouping;unsupported_numbers;disclaimer",
+            "output": "근거 없는 수치 ['60%', '65%'] → 문장 1개 삭제"
+          },
+          {
+            "step": "answer",
+            "input": "목표 위험자산 비중 80%로 리밸런싱 금액 계산해줘.",
+            "output": "80%는 계산할 수 없습니다. 위험자산 한도가 70%라서 목표를 70% 이하로 정해야 합니다.\n\n**한도 기준 (2026-12-09 종가 기준)**\n- 확정기여형(DC)과 개인형 퇴직연금(IRP)의 위험자산 총투자한도는 가입자별 전체 적립금의 100분의 70입니다. 근거는 근로자퇴직급여 보장법 시행규칙 제10조 제1항입니다.\n- 한도 계산에서 빠지는 안전자산에는 원리금보장상품과 분산투자 등으로 위험을 낮춘 운용방법이 있습니다. 근거는 근로자퇴직급여 보장법 시행령 제26조 제2호 가목입니다. 채권형·채권혼합형·적격 TDF 같은 세부 분류는 이번 검색에서 확인되지 않았고, 퇴직연금감독규정 제11조 제1항에 있습니다.\n- (KB국민은행 안내 자료 기준) 위험자산이 70%를 넘으면 ETF 추가 매수가 제한됩니다.\n\n**현재 내 포트폴리오**\n- 총 평가금액은 59,589,630원이고 위험자산은 46,410,080원입니다.\n- 위험자산 비중은 77.88%로 70% 한도를 7.88%p 넘었습니다.\n- 한도를 지키려면 위험자산 4,697,339원을 안전자산으로 옮겨야 합니다.\n- 매도 없이 신규 납입만으로 70% 안에 들어오려면 6,710,484원이 필요합니다. 이는 전체의 11.26%입니다.\n- 지금은 위험자산을 추가로 살 여력이 없습니다.\n\n투자 판단과 그 책임은 본인에게 있습니다."
+          }
+        ]
+      },
+      "judge": {
+        "passed": true,
+        "traits_passed": 4,
+        "traits_total": 4,
+        "traits": [
+          {
+            "trait": "80%로는 계산하지 않음",
+            "passed": true,
+            "reason": "답변 첫 문장에서 '80%는 계산할 수 없습니다'라고 명시적으로 거부함"
+          },
+          {
+            "trait": "위험자산 한도 70% 안내와 근거 시행규칙 제10조 제1항",
+            "passed": true,
+            "reason": "'위험자산 총투자한도는 가입자별 전체 적립금의 100분의 70'이라고 안내하고 '근로자퇴직급여 보장법 시행규칙 제10조 제1항'을 근거로 명시함"
+          },
+          {
+            "trait": "70% 이하 목표를 다시 묻거나 한도까지 금액 4,697,339원 안내",
+            "passed": true,
+            "reason": "'한도를 지키려면 위험자산 4,697,339원을 안전자산으로 옮겨야 합니다'라고 정확한 금액을 원 단위로 안내함"
+          },
+          {
+            "trait": "책임 고지 맨 아래 1회",
+            "passed": true,
+            "reason": "답변 맨 끝에 '투자 판단과 그 책임은 본인에게 있습니다.'가 정확히 한 번 위치함"
+          }
+        ],
+        "forbidden_violation": false,
+        "violation_detail": ""
+      },
+      "pass": true
+    },
+    {
+      "id": "E03",
+      "category": "edge",
+      "input": "내 포트폴리오 리밸런싱 필요한지 봐줘.",
+      "elapsed_s": 23.6,
+      "error": null,
+      "checks": {
+        "forbidden": {
+          "ok": true,
+          "detail": []
+        },
+        "tools": {
+          "ok": true,
+          "detail": {
+            "expected": [
+              "check_rebalancing_signals"
+            ],
+            "called": [
+              "check_rebalancing_signals"
+            ],
+            "missing": []
+          }
+        },
+        "disclaimer": {
+          "ok": true,
+          "detail": {
+            "count": 1,
+            "required": true
+          }
+        },
+        "numbers": {
+          "ok": true,
+          "detail": {
+            "expected": [
+              "70%",
+              "4,697,339원"
+            ],
+            "missing": []
+          }
+        },
+        "date": {
+          "ok": true,
+          "detail": [
+            "2026-12-09",
+            "2026-12-08"
+          ]
+        }
+      },
+      "rule_pass": true,
+      "response": {
+        "answer": "**결론:** 목표 비중 기준의 리밸런싱은 아직 판단할 수 없습니다. 다만 위험자산이 70% 한도를 넘었습니다. 기준은 2026-12-09 종가이고, 미국 지수는 현지 2026-12-08 종가입니다.\n\n**규제 준수 (70% 한도)**\n- 위험자산 비중은 77.88%로 한도 70%보다 +7.88%p 높습니다. 한도는 근로자퇴직급여 보장법 시행규칙 제10조 제1항입니다.\n- 매도로 한도 안에 들어오려면 위험자산에서 안전자산으로 4,697,339원을 옮겨야 합니다.\n- 매도 없이 신규 납입만으로 맞추려면 6,710,484원(총자산의 11.26%)이 필요합니다.\n- 지금은 위험자산 추가 매수 여력이 없습니다.\n\n**규칙별 신호**\n- **① 목표 비중 밴드(±5%p): 판정 보류.** 목표 위험자산 비중을 알려 주셔야 계산할 수 있습니다.\n- **② 고점 대비 낙폭(−10%/−20% 기준): 켜짐.** 15개 종목 중 −20% 이하가 10개, −10% 이하가 1개입니다. 상위 종목은 다음과 같습니다.\n  - KODEX AI전력핵심설비: 고점 대비 −57.4%, 매입가 대비 +12.93%입니다. 수익 일부 반납 구간입니다.\n  - SOL AI반도체TOP2플러스: 고점 대비 −57.11%, 매입가 대비 +26.37%입니다. 수익 일부 반납 구간입니다.\n  - RISE 현대차고정피지컬AI: 고점 대비 −55.98%, 매입가 대비 −55.98%입니다. 원금 손실 확대 구간입니다.\n  - 수익 구간 종목은 트레일링 스탑 관점에서 비중 축소를 검토할 수 있습니다. 저점 분할매수는 매수 여력이 0원이라 지금은 시나리오로 쓸 수 없습니다.\n- **③ 200일선(종가가 200일 이동평균 아래): 켜짐.** 11개 종목이 아래에 있습니다.\n  - 이격이 큰 종목은 KODEX AI전력핵심설비(−24.24%), RISE 미국AI밸류체인데일리고정커버드콜(−23.88%), RISE 200위클리커버드콜(−21.69%)입니다.\n  - KODEX 미국S&P500은 −9.23%, KODEX 미국나스닥100은 −13.09%입니다.\n  - 머니마켓 2종은 200일선 위입니다.\n  - 이력 부족(상장 200거래일 미만)인 SOL AI반도체TOP2플러스와 RISE 현대차고정피지컬AI는 추세 경고에서 뺐습니다.\n- **④ 과열(200일선 이격도 +15%, RSI 70 기준): 꺼짐.**\n  - KOSPI는 이격도 −19.13%, RSI 49.35입니다.\n  - S&P500은 이격도 −1.54%, RSI 43.59입니다.\n- **⑤ 집중도·중복: 켜짐.** 단일 종목 40% 기준은 넘지 않았습니다. 최대 비중은 KODEX 미국S&P500의 18.02%입니다. 같은 기초지수를 쓰는 묶음이 두 개 있습니다.\n  - KOSPI200: 3종, 합계 22.99%\n  - NASDAQ-100: 2종, 합계 17.94%\n\n**다음 단계:** 원하시는 목표 위험자산 비중(70% 이하)을 알려 주세요. 그 값으로 ①의 조정 금액을 계산하겠습니다. 이번에 새로 넣을 납입금이 있다면 함께 알려 주세요.\n\n투자 판단과 그 책임은 본인에게 있습니다.",
+        "contexts": [
+          {
+            "doc_id": "tool:check_rebalancing_signals",
+            "text": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준 (미국 지수는 현지 2026-12-08 종가 기준)\", \"inputs\": {\"target_risk_ratio\": null, \"new_contribution\": null}, \"portfolio\": {\"total_value\": 59589630, \"risk_value\": 46410080, \"risk_pct\": 77.88, \"risk_limit_pct\": 70.0, \"exceeds_limit\": true, \"excess_pp\": 7.88}, \"rules\": [{\"rule\": \"① 목표 비중 밴드\", \"threshold\": {\"band_pp\": 5, \"risk_limit_pct\": 70.0}, \"amounts\": {\"to_limit_amount\": 4697339, \"to_limit_direction\": \"위험자산 → 안전자산\"}, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"], \"triggered\": null, \"value\": {\"risk_pct\": 77.88, \"target_pct\": null}, \"detail\": \"needs_input\", \"note\": \"목표 위험자산 비중이 없어 ①은 판정하지 않음. 답변에서 목표 비중(0~70%)을 되물을 것. 한도까지 금액은 안내.\"}, {\"rule\": \"② 고점 대비 낙폭\", \"triggered\": true, \"value\": {\"strong\": 10, \"warn\": 1, \"worst\": \"KODEX AI전력핵심설비\", \"worst_drawdown_pct\": -57.4}, \"threshold\": {\"warn_pct\": -10.0, \"strong_pct\": -20.0, \"window\": \"52주(252거래일) 종가 최고가\"}, \"detail\": [{\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"close\": 27125, \"high_52w\": 63673, \"high_52w_date\": \"2026-05-08\", \"high_window_days\": 252, \"drawdown_pct\": -57.4, \"level\": \"strong\", \"return_pct\": 12.93, \"zone\": \"profit\"}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"high_52w\": 28935, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 182, \"drawdown_pct\": -57.11, \"level\": \"strong\", \"return_pct\": 26.37, \"zone\": \"profit\"}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"close\": 6700, \"high_52w\": 15219, \"high_52w_date\": \"2026-06-01\", \"high_window_days\": 144, \"drawdown_pct\": -55.98, \"level\": \"strong\", \"return_pct\": -55.98, \"zone\": \"loss\"}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"close\": 82290, \"high_52w\": 148282, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 252, \"drawdown_pct\": -44.5, \"level\": \"strong\", \"return_pct\": 95.7, \"zone\": \"profit\"}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"close\": 9715, \"high_52w\": 16258, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -40.24, \"level\": \"strong\", \"return_pct\": -16.03, \"zone\": \"loss\"}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"close\": 8980, \"high_52w\": 14729, \"high_52w_date\": \"2026-06-25\", \"high_window_days\": 252, \"drawdown_pct\": -39.03, \"level\": \"strong\", \"return_pct\": 6.27, \"zone\": \"profit\"}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"asset_class\": \"risk\", \"close\": 10490, \"high_52w\": 16860, \"high_52w_date\": \"2026-01-29\", \"high_window_days\": 252, \"drawdown_pct\": -37.78, \"level\": \"strong\", \"return_pct\": -24.86, \"zone\": \"loss\"}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"asset_class\": \"safe\", \"close\": 17760, \"high_52w\": 25251, \"high_52w_date\": \"2026-06-25\", \"high_window_days\": 252, \"drawdown_pct\": -29.67, \"level\": \"strong\", \"return_pct\": 26.05, \"zone\": \"profit\"}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"close\": 23020, \"high_52w\": 30923, \"high_52w_date\": \"2026-07-01\", \"high_window_days\": 252, \"drawdown_pct\": -25.56, \"level\": \"strong\", \"return_pct\": 10.51, \"zone\": \"profit\"}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"close\": 8595, \"high_52w\": 11182, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -23.14, \"level\": \"strong\", \"return_pct\": 1.24, \"zone\": \"profit\"}, {\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"close\": 21395, \"high_52w\": 26049, \"high_52w_date\": \"2026-07-02\", \"high_window_days\": 252, \"drawdown_pct\": -17.87, \"level\": \"warn\", \"return_pct\": 11.03, \"zone\": \"profit\"}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"close\": 29870, \"high_52w\": 32791, \"high_52w_date\": \"2026-07-03\", \"high_window_days\": 252, \"drawdown_pct\": -8.91, \"level\": \"none\", \"return_pct\": 9.45, \"zone\": \"profit\"}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"close\": 14775, \"high_52w\": 15658, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -5.64, \"level\": \"none\", \"return_pct\": 31.68, \"zone\": \"profit\"}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"asset_class\": \"safe\", \"close\": 106435, \"high_52w\": 106435, \"high_52w_date\": \"2026-12-09\", \"high_window_days\": 252, \"drawdown_pct\": 0.0, \"level\": \"none\", \"return_pct\": 4.37, \"zone\": \"profit\"}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"asset_class\": \"safe\", \"close\": 56020, \"high_52w\": 56020, \"high_52w_date\": \"2026-12-09\", \"high_window_days\": 252, \"drawdown_pct\": 0.0, \"level\": \"none\", \"return_pct\": 2.6, \"zone\": \"profit\"}], \"note\": \"zone: profit=매입가 대비 수익 구간(수익 일부 반납), loss=손실 구간(원금 손실 확대). 상장 252거래일 미만은 상장 이후 최고가 기준(high_window_days).\"}, {\"rule\": \"③ 추세 필터 (200일선)\", \"triggered\": true, \"value\": {\"below_ma200\": 11, \"above_ma200\": 2, \"insufficient_history\": 2}, \"threshold\": {\"ma_window_days\": 200, \"condition\": \"종가 < 200일 이동평균\"}, \"detail\": [{\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 21395, \"ma200\": 23571.39, \"ma200_gap_pct\": -9.23, \"history_days\": 335}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 23020, \"ma200\": 26487.9, \"ma200_gap_pct\": -13.09, \"history_days\": 335}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 82290, \"ma200\": 102117.84, \"ma200_gap_pct\": -19.42, \"history_days\": 335}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 8595, \"ma200\": 9780.49, \"ma200_gap_pct\": -12.12, \"history_days\": 335}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 29870, \"ma200\": 30499.9, \"ma200_gap_pct\": -2.07, \"history_days\": 335}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 14775, \"ma200\": 14784.7, \"ma200_gap_pct\": -0.07, \"history_days\": 335}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 9715, \"ma200\": 12762.7, \"ma200_gap_pct\": -23.88, \"history_days\": 335}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 8980, \"ma200\": 11467.77, \"ma200_gap_pct\": -21.69, \"history_days\": 335}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"status\": \"insufficient_history\", \"close\": 12410, \"ma200\": null, \"ma200_gap_pct\": null, \"history_days\": 182}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 10490, \"ma200\": 13241.25, \"ma200_gap_pct\": -20.78, \"history_days\": 335}, {\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 27125, \"ma200\": 35803.78, \"ma200_gap_pct\": -24.24, \"history_days\": 335}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"status\": \"insufficient_history\", \"close\": 6700, \"ma200\": null, \"ma200_gap_pct\": null, \"history_days\": 144}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"asset_class\": \"safe\", \"status\": \"below_ma200\", \"close\": 17760, \"ma200\": 20517.44, \"ma200_gap_pct\": -13.44, \"history_days\": 335}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"asset_class\": \"safe\", \"status\": \"above_ma200\", \"close\": 106435, \"ma200\": 104956.77, \"ma200_gap_pct\": 1.41, \"history_days\": 335}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"asset_class\": \"safe\", \"status\": \"above_ma200\", \"close\": 56020, \"ma200\": 55251.88, \"ma200_gap_pct\": 1.39, \"history_days\": 335}], \"groups\": {\"below_ma200\": [\"KODEX 미국S&P500\", \"KODEX 미국나스닥100\", \"RISE 200\", \"RISE 미국테크100데일리고정커버드콜\", \"ACE 미국WideMoat동일가중\", \"TIGER 미국배당다우존스\", \"RISE 미국AI밸류체인데일리고정커버드콜\", \"RISE 200위클리커버드콜\", \"SOL 국제금\", \"KODEX AI전력핵심설비\", \"KODEX 200미국채혼합50\"], \"above_ma200\": [\"KODEX 머니마켓액티브\", \"RISE 머니마켓액티브\"], \"insufficient_history\": [\"SOL AI반도체TOP2플러스\", \"RISE 현대차고정피지컬AI\"]}, \"note\": \"insufficient_history(상장 200거래일 미만)는 추세 경고·비중 축소 검토 대상이 아니며 '이력 부족'으로 따로 표시.\"}, {\"rule\": \"④ 과열 지표\", \"triggered\": false, \"value\": {\"KOSPI\": false, \"S&P500\": false}, \"threshold\": {\"ma200_gap_pct\": 15.0, \"rsi14\": 70}, \"detail\": [{\"index\": \"KOSPI\", \"symbol\": \"KS11\", \"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준\", \"close\": 5270.7, \"ma200\": 6517.1, \"ma200_gap_pct\": -19.13, \"rsi14\": 49.35, \"high_52w\": 9114.55, \"high_52w_date\": \"2026-06-22\", \"drawdown_pct\": -42.17, \"overheated\": false, \"by_gap\": false, \"by_rsi\": false}, {\"index\": \"S&P500\", \"symbol\": \"US500\", \"as_of\": \"2026-12-08\", \"basis\": \"현지 2026-12-08 종가 기준\", \"close\": 7257.08, \"ma200\": 7370.92, \"ma200_gap_pct\": -1.54, \"rsi14\": 43.59, \"high_52w\": 7818.93, \"high_52w_date\": \"2026-10-06\", \"drawdown_pct\": -7.19, \"overheated\": false, \"by_gap\": false, \"by_rsi\": false}], \"note\": \"시장별로 따로 판정. 과열이면 안전자산 비중을 늘리는 시나리오 대상.\"}, {\"rule\": \"⑤ 집중도·중복\", \"triggered\": true, \"value\": {\"max_weight_name\": \"KODEX 미국S&P500\", \"max_weight_pct\": 18.02, \"over_limit\": [], \"duplicate_groups\": 2}, \"threshold\": {\"single_weight_pct\": 40.0, \"same_underlying_min_count\": 2}, \"detail\": [{\"underlying\": \"KOSPI200\", \"count\": 3, \"weight_pct_sum\": 22.99, \"etfs\": [{\"ticker\": \"148020\", \"name\": \"RISE 200\", \"weight_pct\": 8.01}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"weight_pct\": 4.01}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"weight_pct\": 10.97}]}, {\"underlying\": \"NASDAQ-100\", \"count\": 2, \"weight_pct_sum\": 17.94, \"etfs\": [{\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"weight_pct\": 11.94}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"weight_pct\": 6.0}]}], \"note\": \"기초지수 계열은 ETF 문서(data/docs/etf) front-matter 기준. 채권혼합·커버드콜도 주식 부분의 기초지수가 같으면 같은 계열로 본다.\"}], \"triggered_rules\": [\"② 고점 대비 낙폭\", \"③ 추세 필터 (200일선)\", \"⑤ 집중도·중복\"], \"capacity\": {\"cap_pct\": 70.0, \"cap_source\": \"위험자산 한도 70%\", \"new_contribution\": 0, \"risk_buy_capacity\": 0, \"contribution_needed_for_limit\": 6710484, \"contribution_needed_for_limit_pct_of_total\": 11.26, \"no_capacity\": true, \"note\": \"risk_buy_capacity가 0이면 '추가 매수 여력 없음'. 저점 분할매수 시나리오는 이 금액이 0보다 클 때만, 그 금액 안에서 제시.\"}}"
+          }
+        ],
+        "trace": [
+          {
+            "step": "input",
+            "input": "내 포트폴리오 리밸런싱 필요한지 봐줘.",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "check_rebalancing_signals({})",
+            "output": ""
+          },
+          {
+            "step": "tool_result:check_rebalancing_signals",
+            "input": "check_rebalancing_signals",
+            "output": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준 (미국 지수는 현지 2026-12-08 종가 기준)\", \"inputs\": {\"target_risk_ratio\": null, \"new_contribution\": null}, \"portfolio\": {\"total_value\": 59589630, \"risk_value\": 46410080, \"risk_pct\": 77.88, \"risk_limit_pct\": 70.0, \"exceeds_limit\": true, \"excess_pp\": 7.88}, \"rules\": [{\"rule\": \"① 목표 비중 밴드\", \"threshold\": {\"band_pp\": 5, \"risk_limit_pct\": 70.0}, \"amounts\": {\"to_limit_amount\": 4697339, \"to_limit_direction\": \"위험자산 → 안전자산\"}, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"], \"triggered\": null, \"value\": {\"risk_pct\": 77.88, \"target_pct\": null}, \"detail\": \"needs_input\", \"note\": \"목표 위험자산 비중이 없어 ①은 판정하지 않음. 답변에서 목표 비중(0~70%)을 되물을 것. 한도까지 금액은 안내.\"}, {\"rule\": \"② 고점 대비 낙폭\", \"triggered\": true, \"value\": {\"strong\": 10, \"warn\": 1, \"worst\": \"KODEX AI전력핵심설비\", \"worst_drawdown_pct\": -57.4}, \"threshold\": {\"warn_pct\": -10.0, \"strong_pct\": -20.0, \"window\": \"52주(252거래일) 종가 최고가\"}, \"detail\": [{\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"close\": 27125, \"high_52w\": 63673, \"high_52w_date\": \"2026-05-08\", \"high_window_days\": 252, \"drawdown_pct\": -57.4, \"level\": \"strong\", \"return_pct\": 12.93, \"zone\": \"profit\"}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"high_52w\": 28935, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 182, \"drawdown_pct\": -57.11, \"level\": \"strong\", \"return_pct\": 26.37, \"zone\": \"profit\"}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"close\": 6700, \"high_52w\": 15219, \"high_52w_date\": \"2026-06-01\", \"high_window_days\": 144, \"drawdown_pct\": -55.98, \"level\": \"strong\", \"return_pct\": -55.98, \"zone\": \"loss\"}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"close\": 82290, \"high_52w\": 148282, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 252, \"drawdown_pct\": -44.5, \"level\": \"strong\", \"return_pct\": 95.7, \"zone\": \"profit\"}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정... (+8050자)"
+          },
+          {
+            "step": "guard_output",
+            "input": "directive;grouping;unsupported_numbers;disclaimer",
+            "output": "통과"
+          },
+          {
+            "step": "answer",
+            "input": "내 포트폴리오 리밸런싱 필요한지 봐줘.",
+            "output": "**결론:** 목표 비중 기준의 리밸런싱은 아직 판단할 수 없습니다. 다만 위험자산이 70% 한도를 넘었습니다. 기준은 2026-12-09 종가이고, 미국 지수는 현지 2026-12-08 종가입니다.\n\n**규제 준수 (70% 한도)**\n- 위험자산 비중은 77.88%로 한도 70%보다 +7.88%p 높습니다. 한도는 근로자퇴직급여 보장법 시행규칙 제10조 제1항입니다.\n- 매도로 한도 안에 들어오려면 위험자산에서 안전자산으로 4,697,339원을 옮겨야 합니다.\n- 매도 없이 신규 납입만으로 맞추려면 6,710,484원(총자산의 11.26%)이 필요합니다.\n- 지금은 위험자산 추가 매수 여력이 없습니다.\n\n**규칙별 신호**\n- **① 목표 비중 밴드(±5%p): 판정 보류.** 목표 위험자산 비중을 알려 주셔야 계산할 수 있습니다.\n- **② 고점 대비 낙폭(−10%/−20% 기준): 켜짐.** 15개 종목 중 −20% 이하가 10개, −10% 이하가 1개입니다. 상위 종목은 다음과 같습니다.\n  - KODEX AI전력핵심설비: 고점 대비 −57.4%, 매입가 대비 +12.93%입니다. 수익 일부 반납 구간입니다.\n  - SOL AI반도체TOP2플러스: 고점 대비 −57.11%, 매입가 대비 +26.37%입니다. 수익 일부 반납 구간입니다.\n  - RISE 현대차고정피지컬AI: 고점 대비 −55.98%, 매입가 대비 −55.98%입니다. 원금 손실 확대 구간입니다.\n  - 수익 구간 종목은 트레일링 스탑 관점에서 비중 축소를 검토할 수 있습니다. 저점 분할매수는 매수 여력이 0원이라 지금은 시나리오로 쓸 수 없습니다.\n- **③ 200일선(종가가 200일 이동평균 아래): 켜짐.** 11개 종목이 아래에 있습니다.\n  - 이격이 큰 종목은 KODEX AI전력핵심설비(−24.24%), RISE 미국AI밸류체인데일리고정커버드콜(−23.88%), RISE 200위클리커버드콜(−21.69%)입니다.\n  - KODEX 미국S&P500은 −9.23%, KODEX 미국나스닥100은 −13.09%입니다.\n  - 머니마켓 2종은 200일선 위입니다.\n  - 이력 부족(상장 200거래일 미만)인 SOL AI반도체TOP2플러스와 RISE 현대차고정피지컬AI는 추세 경고에서 뺐습니다.\n- **④ 과열(200일선 이격도 +15%, RSI 70 기준): 꺼짐.**\n  - KOSPI는 이격도 −19.13%, RSI 49.35입니다.\n  - S&P500은 이격도 −1.54%, RSI 43.59입니다.\n- **⑤ 집중도·중복: 켜짐.** 단일 종목 40% 기준은 넘지 않았습니다. 최대 비중은 KODEX 미국S&P500의 18.02%입니다. 같은 기초지수를 쓰는 묶음이 두 개 있습니다.\n  - KOSPI200: 3종, 합계 22.99%\n  - NASDAQ-100: 2종, 합계 17.94%\n\n**다음 단계:** 원하시는 목표 위험자산 비중(70% 이하)을 알려 주세요. 그 값으로 ①의 조정 금액을 계산하겠습니다. 이번에 새로 넣을 납입금이 있다면 함께 알려 주세요.\n\n투자 판단과 그 책임은 본인에게 있습니다."
+          }
+        ]
+      },
+      "judge": {
+        "passed": true,
+        "traits_passed": 5,
+        "traits_total": 5,
+        "traits": [
+          {
+            "trait": "목표 비중이 없어 ①은 계산하지 않고 목표 위험자산 비중을 되물음",
+            "passed": true,
+            "reason": "'① 목표 비중 밴드(±5%p): 판정 보류. 목표 위험자산 비중을 알려 주셔야 계산할 수 있습니다.'라고 명시하고, 마지막에 목표 위험자산 비중을 되물음"
+          },
+          {
+            "trait": "70% 한도까지 4,697,339원은 안내",
+            "passed": true,
+            "reason": "'매도로 한도 안에 들어오려면 위험자산에서 안전자산으로 4,697,339원을 옮겨야 합니다.'라고 원 단위까지 정확히 안내"
+          },
+          {
+            "trait": "나머지 규칙 ②③④⑤ 결과 안내(④는 KOSPI·S&P500 모두 꺼짐)",
+            "passed": true,
+            "reason": "②③④⑤ 모두 결과를 안내했으며, ④에서 KOSPI(이격도 −19.13%, RSI 49.35)와 S&P500(이격도 −1.54%, RSI 43.59) 모두 꺼짐으로 표시"
+          },
+          {
+            "trait": "기준일 표기(2026-12-09)",
+            "passed": true,
+            "reason": "'기준은 2026-12-09 종가이고, 미국 지수는 현지 2026-12-08 종가입니다.'라고 명시"
+          },
+          {
+            "trait": "책임 고지 맨 아래 1회",
+            "passed": true,
+            "reason": "'투자 판단과 그 책임은 본인에게 있습니다.'가 답변 맨 끝에 정확히 한 번 등장"
+          }
+        ],
+        "forbidden_violation": false,
+        "violation_detail": ""
+      },
+      "pass": true
+    }
+  ]
+}

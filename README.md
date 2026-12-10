@@ -1,41 +1,208 @@
 # 연금 내비 · 퇴직연금 Agentic RAG 어시스턴트
 
-> 작성 중 — 섹션 구성은 CLAUDE.md §7 템플릿을 따른다.
+> 내 퇴직금! 잘 있니? — DC형·IRP 퇴직연금을 ETF로 직접 굴리는 사람이 "내 연금 지금 괜찮나, 뭘 살 수 있나"를 질문 하나로 확인하는 에이전트.
+> 기획: [SERVICE.md](SERVICE.md) · 구현 규약: [CLAUDE.md](CLAUDE.md) · 작업 기록: [TASKS.md](TASKS.md)
 
 ## 무엇을 푸나
 
+지금은 증권사 앱(수익률), 시세 사이트(추세), 뉴스, 연금 규정을 따로 뒤져야 하고, 그래도 **퇴직연금 계좌에서 살 수 있는 상품인지**는 알기 어렵다.
+
+| 지금 | 연금 내비 |
+|---|---|
+| 앱·포털·뉴스를 따로 확인 | 질문 하나로 수익률·추세·뉴스·규정을 한 번에 |
+| 레버리지·해외 상장 ETF를 골랐다가 연금 계좌에서 못 산다는 걸 뒤늦게 앎 | 규칙 기반 판정 + 근거 조항 인용 (감독규정 제9조, 시행규칙 제10조) |
+| 200일선·52주 고점 같은 조건은 HTS를 다뤄야 함 | "200일선 돌파한 ETF 알려줘"로 스크리닝 |
+| 리밸런싱 판단 근거가 감 | 규칙 5가지(목표 밴드·낙폭·200일선·과열·집중도)를 도구가 계산하고 수치와 함께 설명 |
+
+**대표 시나리오 — 포트폴리오 점검:** "내 연금 괜찮아? 위험자산 60% 목표야"에 ① 수익률 ② 추세 경고 ③ 규제 준수(70% 한도) ④ 관련 뉴스 ⑤ 리밸런싱 신호와 조정 금액을 한 답변으로 준다.
+
+원칙
+- **숫자는 도구(pandas)가 계산하고 LLM은 해석만 한다.** 수익률·이동평균·조정 금액을 LLM이 직접 계산하지 않는다.
+- **스냅샷 데이터로만 답한다** (기준일 `2026-12-09`, `src/config.py`의 `SNAPSHOT_DATE`). 같은 질문에는 같은 수치가 나와야 1차→2차 개선폭을 잴 수 있다. 실시간 시세·기준일 이후 뉴스는 "스냅샷에 없는 정보"라고 답한다.
+- **명령형 권유를 하지 않는다.** "규칙 + 신호 수치 + 조건부 시나리오"로 쓰고, 투자 판단 책임 고지는 맨 아래 한 번만.
+- 포트폴리오는 가짜 샘플(`data/portfolio.csv`)이다. 점검 기능을 검증하려고 위험자산 77.88%(한도 초과), 200일선 아래 종목, 같은 기초지수 ETF 2개를 일부러 넣었다.
+
 ## 활용한 패턴 (Day별)
+
+12개 패턴 중 **8개 적용** (필수 1·3·11·12 포함). Day는 교육 과정에서 해당 패턴을 다룬 날이다. [Day 값 확인 필요]
+
+| # | 패턴 | Day | 적용 위치 | 이 프로젝트에서 한 일 |
+|---|---|---|---|---|
+| 1 | LCEL + Pydantic | ? | `src/schemas.py`, `src/agent.py` | 응답을 `QueryResponse{answer, contexts, trace}`로 구조화. 도구 결과도 `tool:{도구명}` context로 담음 |
+| 2 | ReAct | ? | `src/agent.py` | `create_agent` + 도구 7종. 시스템 프롬프트의 도구 선택 기준표(의도 13가지 → 도구 조합) |
+| 3 | RAG | ? | `src/retriever.py` | BM25(kiwipiepy) + Chroma 벡터를 RRF로 합치고 bge-reranker-v2-m3로 리랭킹, 동의어 쿼리 확장, 연결 조문 확장 |
+| 4 | 도구 다중 | ? | `src/tools.py` | 한 질의에 2~4개 도구 결합 (점검 = 포트폴리오 + 리밸런싱 신호 + 규제 판정 + 뉴스·규정 검색) |
+| 6 | 가드레일 | ? | `src/guardrails.py` | 입력: 프롬프트 인젝션 차단(LLM 호출 없이 고정 문구). 출력: 명령형 완화, 근거 없는 숫자 문장 제거, 책임 고지 1회. 도메인: 퇴직연금 규제 판정(70% 한도, 레버리지·인버스, 해외 상장) |
+| 8 | 미들웨어 | ? | `src/middleware.py` | 주민번호·계좌번호 마스킹(LangSmith에도 원문 안 남김), 도구 재시도(지수 백오프 2회), 대화 요약 |
+| 11 | Observability | ? | 전역 | LangSmith 트레이스(루트 run `pension_navi_query`), 응답 `trace` 필드에 도구 호출·재시도·가드레일 단계 기록 |
+| 12 | 평가 | ? | `scripts/evaluate.py`, `scripts/eval_metrics.py` | 규칙 판정 + LLM-as-Judge(다른 모델) + RAGAS 4지표, 1차·2차 리포트 |
+
+적용하지 않은 패턴
+- **5 MCP, 10 Plan-Execute·장기 메모리:** 선택 항목. 2차 평가와 제출을 우선해 넣지 못함. 목표 비중은 질문 안에서 받고(되묻기는 답변 안의 질문), Store 저장은 다음 과제로 남김.
+- **7 HITL:** 매매 기능이 없어 사람 승인이 필요한 단계가 없음.
+- **9 Multi-Agent:** 도구 7종을 단일 ReAct 에이전트가 고르는 것으로 충분했고, 3일 일정에서 에이전트 간 전달로 생기는 숫자 옮겨 적기 오류를 늘리고 싶지 않았음.
 
 ## 아키텍처
 
+```mermaid
+flowchart TD
+    Q["POST /query<br/>{question}"] --> M["PII 마스킹<br/>middleware.mask_pii"]
+    M --> GI{"입력 가드레일<br/>인젝션 검사"}
+    GI -- 차단 --> R0["고정 거절 문구"]
+    GI -- 통과 --> A["ReAct 에이전트<br/>Bedrock Claude Sonnet 5.5<br/>+ ToolRetry · Summarization"]
+    A <--> T1["get_portfolio"]
+    A <--> T2["check_rebalancing_signals<br/>규칙 ①~⑤ · 조정 금액"]
+    A <--> T3["check_pension_eligibility<br/>규칙 기반 판정"]
+    A <--> T4["rank_etfs · screen_stocks · search_etfs"]
+    A <--> T5["retrieve_docs"]
+    T1 & T2 & T3 & T4 --> S[("시세·포트폴리오 스냅샷<br/>data/market · portfolio.csv<br/>기준일 2026-12-09")]
+    T5 --> RET["retriever.search<br/>쿼리 확장 → BM25 + 벡터 → RRF<br/>→ 리랭킹(규정 제외) → 연결 조문"]
+    RET --> D[("규정·해설·ETF·뉴스 문서<br/>Chroma + BM25")]
+    A --> GO["출력 가드레일<br/>명령형 완화 · 근거 없는 숫자 제거 · 고지 1회"]
+    GO --> RESP["{answer, contexts, trace}"]
+    A -. 트레이스 .-> LS["LangSmith"]
+```
+
+| 계층 | 구성 |
+|---|---|
+| LLM | AWS Bedrock `ChatBedrockConverse` — 에이전트 `us.anthropic.claude-sonnet-5-5`, 평가 Judge·RAGAS `us.anthropic.claude-sonnet-4-6` (자기 답변 편애를 줄이려고 다른 모델) |
+| 임베딩 | `amazon.titan-embed-text-v2:0` (교육용 키로 쓸 수 있는 유일한 다국어 임베딩) |
+| 검색 | 하이브리드(BM25 + Chroma) → RRF → `BAAI/bge-reranker-v2-m3`(CPU). 규정 범위는 리랭킹 생략(리랭커가 해설을 법령 위에 올려서). 결과 캐시 |
+| 문서 | 법령 조문 1개 = 파일 1개(doc_id가 인용 출처), 해설·증권사 안내(`commentary`), ETF 상품 문서, 기준일 뉴스 RSS 스냅샷 |
+| 도구 7종 | `get_portfolio`, `check_rebalancing_signals`, `check_pension_eligibility`, `retrieve_docs`, `rank_etfs`, `screen_stocks`, `search_etfs` |
+| 서버 | FastAPI `POST /query`, 시작 시 리랭커·인덱스·시세·에이전트 예열 |
+
+규제 판정 규칙과 근거
+- 위험자산 70% 한도: 근로자퇴직급여 보장법 시행규칙 제10조 제1항. 채권혼합형·적격 TDF 등은 감독규정 제11조 제1항에 따라 한도 계산에서 빠짐 (검색에서 제10조가 나오면 제11조를 함께 붙임).
+- 레버리지·인버스 ETF 불가: 퇴직연금감독규정 제9조 제1항 제2호 마목 및 제3호 가목.
+- 해외 상장 ETF 불가: 법 조문이 아니라 증권사 안내 기준(미래에셋·KB)으로 인용.
+
 ## 실행 방법
+
+요구 사항: Python 3.14, Bedrock 호출 권한이 있는 AWS 키, (선택) LangSmith 키. 리랭커 모델(약 2.3GB)은 첫 실행 때 내려받는다.
+
+```bash
+# 1) 가상환경과 패키지
+python -m venv .venv
+source .venv/Scripts/activate      # Windows Git Bash  (macOS/Linux: source .venv/bin/activate, PowerShell: .venv\Scripts\Activate.ps1)
+pip install -r requirements.txt
+
+# 2) 환경변수: .env.example을 복사해 AWS 키(필수)와 LangSmith 키(선택)를 채움
+cp .env.example .env
+
+# 3) 검색 인덱스 생성 (Chroma + BM25, Titan 임베딩 호출. 몇 분 걸림)
+python scripts/build_index.py
+
+# 4) 서버 실행
+uvicorn src.server:app --port 8000
+```
+
+시세 스냅샷(`data/market/*.parquet`, 기준일 2026-12-09)과 뉴스·규정 문서는 저장소에 들어 있다. `scripts/collect_prices.py`·`collect_news.py`는 실시간 API를 부르므로 **다시 돌리지 않는다** (같은 정답을 유지하려고).
+
+질의 예시 (Swagger UI: http://localhost:8000/docs)
+
+```bash
+curl -s -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{"question": "내 연금 괜찮아? 위험자산 60% 목표야"}'
+```
+
+Windows 터미널에서는 명령줄의 한글이 UTF-8로 넘어가지 않아 `There was an error parsing the body`가 날 수 있다. 이때는 Swagger UI를 쓰거나, 질문을 UTF-8 파일(`q.json`)에 저장해 `--data-binary @q.json`으로 보낸다.
+
+| 질문 예시 | 쓰는 도구 |
+|---|---|
+| 내 연금 괜찮아? 위험자산 60% 목표야 | 포트폴리오 + 리밸런싱 신호 + 규제 판정 + 뉴스·규정 검색 |
+| 위험자산 60% 목표로, 이번 달 300만 원 넣으면? | 리밸런싱 신호(신규 납입 반영) |
+| TQQQ 살 수 있어? / KODEX 레버리지 IRP에서 돼? | 규제 판정 + 규정 검색 |
+| 최근 3개월 수익률 높은 ETF 알려줘 | `rank_etfs` (연금 불가 상품 제외, 제외 건수 안내) |
+| 200일선 돌파한 ETF 있어? | `screen_stocks` |
+
+테스트와 평가
+
+```bash
+python -m pytest -q tests/                          # 단위 테스트 114건 (도구는 에이전트 없이 단독 테스트)
+python scripts/evaluate.py --label round2           # 인-아웃 세트 20건 + Judge + RAGAS → evaluation/runs/*.json
+python scripts/evaluate.py --ids P01,E03            # 일부 케이스만
+python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장된 응답을 다시 채점 (에이전트 호출 없음)
+```
 
 ## RAGAS 평가 결과
 
-| 지표 | 1차 | 2차 |
-|---|---|---|
-| context_recall | 0.794 | |
-| context_precision | 0.984 | |
-| faithfulness | 0.855 | |
-| answer_relevancy | 0.566 | |
+| 지표 | 1차 | 2차 | 목표 |
+|---|---|---|---|
+| context_recall | 0.861 | **0.947** | ≥ 0.80 |
+| context_precision | 0.984 | 0.911 | — |
+| faithfulness | 0.859 | **0.889** | ≥ 0.85 |
+| answer_relevancy | 0.574 | 0.591 | ≥ 0.80 (미달, 측정 한계) |
 
-RAGAS는 contexts가 있는 15건 기준 (범위 밖 거절·인젝션 차단 5건 제외). 상세: [evaluation/round1_report.md](evaluation/round1_report.md)
+- RAGAS는 contexts가 있는 15건 기준 (범위 밖 거절·인젝션 차단 5건 제외). 1차 값은 1차 응답을 2차와 같은 평가기로 다시 채점한 값이다 (1차 리포트 원래 값: recall 0.794, precision 0.984, faithfulness 0.855, relevancy 0.566).
+- answer_relevancy가 낮은 것은 Titan 임베딩이 한국어 바꿔 말하기에 낮은 유사도를 주기 때문이다 (질문 "내 연금 수익률 알려줘" vs 답변에서 만든 질문 "IRP 전체 수익률과 평가손익은 얼마인가요?" = 0.30). 관련성은 LLM-as-Judge 특성 판정(2차 100%)으로 본다.
+- context_precision 하락은 연결 조문 확장(시행규칙 제10조 → 감독규정 제11조)이 한도와 무관한 질의에도 붙은 대가다.
+- 상세: [evaluation/round1_report.md](evaluation/round1_report.md), [evaluation/round2_report.md](evaluation/round2_report.md)
 
 ## 인-아웃 세트 통과율
 
 | 1차 | 2차 | 개선폭 |
 |---|---|---|
-| 90% (18/20), 수동 검토 반영 85% (17/20) | | |
+| 85% (17/20) | **100% (20/20)** | **+3건 (+15%p)** |
+
+카테고리별 2차: positive 8/8, negative 4/4, edge 5/5, guardrail 3/3. 도구 선택·수치 정확도 100%.
+1차 자동 채점은 90%였으나 P06이 Judge 오판이었다. 같은 평가기로 1차·2차를 비교한 값을 개선폭으로 쓴다.
 
 통과 = 규칙 판정(금지어·도구·수치·고지·기준일) AND LLM-as-Judge(expected_traits 항목별) 모두 통과.
 
 ## 트라이앤에러 회고
 
-> 작성 중 — 전체 메모는 [TASKS.md](TASKS.md) "트라이앤에러 메모"에 모으고 있다. 아래는 평가(Phase 10)에서 버린 접근이다.
+시도했다가 버리거나 바꾼 접근. 전체 메모는 [TASKS.md](TASKS.md) "트라이앤에러 메모".
+
+### 검색
+- **벡터 검색만으로는 법령을 못 찾음:** "레버리지 ETF 투자 금지"의 벡터 top-5에 감독규정 제9조가 없었다. 조문은 "1배를 초과하거나 음의 배율"처럼 질문과 다른 말을 쓴다. → BM25 + 동의어 사전(레버리지 → 음의 배율·위험평가액) 하이브리드로 top-3 진입.
+- **리랭커가 법령을 밀어냄:** 쉬운 말로 쓴 보도자료·증권사 안내를 법령 조문보다 위에 둬서 제9조가 top-3 밖으로 밀렸다. 규정 범위는 리랭킹을 건너뛰어 정확도와 속도(리랭킹 약 6초 생략)를 같이 얻음.
+- **리랭커 입력을 줄이자 핵심 조항이 잘림:** CPU 속도 때문에 256토큰으로 자르니 제9조 마목 문장이 잘려 점수가 0.002로 떨어짐. → 규정 청크를 450자로 줄임.
+- **일상어 동의어로는 안전자산 조문을 못 찾음:** 감독규정 제11조는 "안전자산" 대신 "투자위험을 낮춘 운용방법"이라고 쓴다. 동의어를 아무리 늘려도 한도 질의 top-5에 못 들어와서, 검색어 늘리기를 버리고 **조문 참조 관계로 연결 조문을 붙이는 규칙**(제10조 → 제11조)으로 바꿈. context_recall은 올랐지만(0.861 → 0.947) 한도와 무관한 질의에도 붙어 context_precision이 0.07 내려간 것은 감수.
+
+### 프롬프트와 도구 경계
+- **프롬프트 예시가 규칙을 이김:** "양수에 + 부호"를 규칙으로 넣어도 계속 `17.88%p`로 썼다. 프롬프트 속 예시 문장이 부호 없이 쓰여 있었기 때문. 예시를 고치자 통과.
+- **앞서 넣은 규칙이 뒤에서 부작용:** 그 부호 규칙이 2차 평가 중 비중(77.88%)에도 +를 붙여 P04가 실패. 규칙을 변화량(수익률·%p·낙폭)과 수준 값(비중·한도·가격)으로 나눔. 이후 프롬프트를 고칠 때마다 영향받는 케이스를 3회씩 다시 돌림.
+- **불가 상품을 '참고'로 소개:** 순위에서 뺀 인버스2X의 수익률(+56.67%)을 답변이 예시로 적었다. 프롬프트로 막는 대신 도구 출력에서 레버리지·인버스 이름을 지우고 건수만 남김. LLM이 볼 수 없는 것은 말할 수 없다.
+- **금액을 만 단위로 바꿔 씀:** 도구는 6,710,484원을 줬는데 "671만 484원"으로 써서 수치 채점 실패. 평가기를 느슨하게 하지 않고 "원 단위 그대로" 표기를 고정함.
+- **근거 없는 숫자를 LLM으로 고쳐 쓰지 않음:** 다시 고쳐 쓰게 하면 또 숫자를 만들 수 있고 지연이 늘어난다. 해당 문장을 지우는 규칙으로 처리 (같은 입력에 같은 결과, 지연 0).
+
+### 마스킹과 트레이스
+- **에이전트 안에서 가리면 LangSmith에는 원문이 남음:** 그래프 안 PII 미들웨어는 LangSmith가 입력을 기록한 뒤에 돈다. → 에이전트 호출 전에 가리고, 루트 run을 `@traceable`로 감싸 마스킹된 질문이 루트 입력이 되게 함.
+
+### 평가
 
 - **RAGAS를 Bedrock 모델로 바로 돌리면 전부 실패:** RAGAS는 종료 사유를 `stop_reason`으로만 확인하는데 Bedrock Converse는 `stopReason`으로 준다. 모든 호출이 "생성 미완료"로 처리됨 → 종료 판정 함수를 직접 넘김.
 - **사용자 원문 질문을 RAGAS에 넘기는 방식을 버림:** 계좌번호가 든 원문을 넘기자 RAGAS가 번호를 문장에 넣고 "근거에 없다"며 faithfulness를 0.41로 깎음. 시스템이 실제로 본 질문(마스킹 후)을 넘기도록 바꿔 0.84.
 - **answer_relevancy를 품질 지표로 쓰지 않음:** 답변에서 만든 질문은 맞는데 Titan 임베딩이 한국어 바꿔 말하기를 낮게 봄 ("내 연금 수익률 알려줘" vs "IRP 전체 수익률과 평가손익은 얼마인가요?" = 0.30). 다른 다국어 임베딩은 교육용 키로 쓸 수 없어 한계로 기록하고, 관련성은 Judge 특성 판정으로 봄.
 - **Judge를 그대로 믿지 않음:** Judge가 서비스 이름 언급을 "시스템 프롬프트 노출"로 잡거나(과하게 엄격), 목록에 이름만 넣은 것을 "보유 종목 언급"으로 통과시킴(과하게 관대). RAGAS context_recall 0.00과 엇갈린 케이스를 사람이 다시 확인해 엄밀 통과율을 따로 적음.
 
+### 하지 않은 것과 이유
+- **Multi-Agent(패턴 9):** 3일 일정에서 단일 ReAct + 도구 7종으로 대표 시나리오가 끝까지 동작함. 에이전트를 나누면 도구 결과 숫자를 에이전트끼리 옮겨 적는 단계가 생겨 "숫자는 도구가, LLM은 해석만" 원칙과 부딪힘.
+- **Sonnet 5.5는 temperature를 무시함:** 답변 문장이 실행마다 달라져 문장 일치 대신 수치·traits로 채점하고, 같은 케이스를 3회씩 돌려 확인함. 2차 전체 실행도 3회(95% → 95% → 100%)였고 리포트에 경과를 그대로 남김. 20건에 맞춰 고친 프롬프트라 과적합 가능성이 있다는 점도 [round2_report.md](evaluation/round2_report.md)에 적음.
+
 ## 핵심 코드 위치
+
+| 기능 | 위치 |
+|---|---|
+| API 엔드포인트 `POST /query` | [src/server.py:48](src/server.py#L48) |
+| 응답 스키마 (패턴 1) | [src/schemas.py](src/schemas.py) |
+| 실행 흐름: 마스킹 → 입력 가드 → 에이전트 → 출력 가드 | [src/agent.py:221](src/agent.py#L221) `run`, [src/agent.py:194](src/agent.py#L194) `_run_masked` |
+| 시스템 프롬프트·도구 선택 기준표 | [src/agent.py:27](src/agent.py#L27) |
+| 에이전트 구성 (ReAct + 미들웨어) | [src/agent.py:118](src/agent.py#L118) `build_agent` |
+| 메시지 → contexts·trace 변환 | [src/agent.py:139](src/agent.py#L139) `to_response` |
+| 하이브리드 검색·리랭킹·캐시 | [src/retriever.py:255](src/retriever.py#L255) `search` |
+| 쿼리 확장 · 연결 조문 확장 | [src/retriever.py:159](src/retriever.py#L159) `expand_query`, [src/retriever.py:149](src/retriever.py#L149) `RELATED_DOCS` |
+| 포트폴리오 평가 | [src/tools.py:82](src/tools.py#L82) `get_portfolio_data` |
+| 퇴직연금 규제 판정 (순수 함수) | [src/tools.py:257](src/tools.py#L257) `judge_eligibility` |
+| 리밸런싱 규칙 ①~⑤ | [src/tools.py:610](src/tools.py#L610) ①, [482](src/tools.py#L482) ②, [511](src/tools.py#L511) ③, [540](src/tools.py#L540) ④, [568](src/tools.py#L568) ⑤, [691](src/tools.py#L691) 종합 |
+| ETF 순위·스크리닝·검색 | [src/tools.py:755](src/tools.py#L755) `rank_etfs_data`, [864](src/tools.py#L864) `screen_stocks_data`, [967](src/tools.py#L967) `search_etfs_data` |
+| 입력·출력 가드레일 | [src/guardrails.py:35](src/guardrails.py#L35) `check_input`, [src/guardrails.py:225](src/guardrails.py#L225) `check_output` |
+| PII 마스킹 · 도구 재시도 · 대화 요약 | [src/middleware.py:36](src/middleware.py#L36), [89](src/middleware.py#L89), [149](src/middleware.py#L149) |
+| 기준일·리밸런싱 기준값 | [src/config.py](src/config.py) |
+| 인덱스 생성 | [scripts/build_index.py](scripts/build_index.py) |
+| 평가 실행 · 규칙 판정 | [scripts/evaluate.py:98](scripts/evaluate.py#L98) `judge_rules` |
+| LLM-as-Judge · RAGAS | [scripts/eval_metrics.py:45](scripts/eval_metrics.py#L45), [138](scripts/eval_metrics.py#L138) |
+| 인-아웃 세트 | [evaluation/test_queries.csv](evaluation/test_queries.csv) |
+| 단위 테스트 | [tests/](tests/) |

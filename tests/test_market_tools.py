@@ -70,3 +70,33 @@ def test_screen_tool_wrapper_json():
 def test_screen_invalid_condition():
     with pytest.raises(ValueError):
         screen_stocks_data("golden_cross")
+
+
+# ── 11-1 (round1 P06·P07) ──
+
+
+def test_rank_excluded_notice_names_long_short():
+    from src.tools import rank_etfs_data
+
+    r = rank_etfs_data(by="return", period="3M", top_n=5)
+    assert r["excluded_by_kind"] == {"레버리지·인버스": 102, "롱숏 선물": 2}
+    assert any("KODEX 코스닥150롱코스피200숏선물" in s and "롱숏 선물" in s for s in r["excluded_notice"])
+    assert not any("인버스2X" in s for s in r["excluded_notice"])  # 레버리지·인버스는 이름을 쓰지 않음
+
+
+def test_search_etfs_held_and_doc():
+    from src.tools import search_etfs_data
+
+    rows = {x["name"]: x for x in search_etfs_data("나스닥100")["results"]}
+    assert rows["KODEX 미국나스닥100"]["held"] is True and rows["TIGER 미국나스닥100"]["held"] is False
+    assert "NASDAQ" in rows["KODEX 미국나스닥100"]["doc"]["기초지수"]
+    no_doc = [x for x in rows.values() if isinstance(x["doc"], str)]
+    assert no_doc and all("확인 못 함" in x["doc"] for x in no_doc)
+
+
+def test_portfolio_limit_basis():
+    from src.tools import get_portfolio_data
+
+    a = get_portfolio_data()["allocation"]
+    assert "시행규칙 제10조 제1항" in a["risk_limit_basis"] and "제11조 제1항" in a["safe_asset_basis"]
+    assert a["excess_pp"] == 7.88
