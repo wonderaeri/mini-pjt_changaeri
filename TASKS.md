@@ -2,7 +2,7 @@
 
 > 기준 문서: [SERVICE.md](SERVICE.md) (무엇을), [CLAUDE.md](CLAUDE.md) (어떻게). 작업 하나는 30분~1시간 크기로 잡았다.
 > 각 작업의 `확인:` 줄이 완료 기준이다. 확인이 통과하면 체크한다.
-> 현재 상태 (2026-12-10 오후): Phase 1~10, 11-1~11-3 완료. 2차 평가 100% (20/20), 1차 85% 대비 +3건, guardrail 3/3, RAGAS faithfulness 0.889·context_recall 0.947·context_precision 0.911·answer_relevancy 0.591. 테스트 114건 통과. 다음 작업: 11-4 제출.
+> 현재 상태 (2026-12-10 저녁): Phase 1~10, 11-1~11-3 완료. 2차 평가 100% (20/20), 1차 85% 대비 +3건, guardrail 3/3, RAGAS faithfulness 0.889·context_recall 0.947·context_precision 0.911·answer_relevancy 0.591. 2차 평가 이후 추가: 장기 메모리, 멀티턴 대화, ETF 추천 근거 보강(공공데이터포털 스냅샷), MCP 서버 — 적용 패턴 10개, 테스트 133건 통과, 회귀 평가 20/20 유지. 다음 작업: 추가 개선 후 11-4 제출 (사용자 결정: 2026-12-11 제출).
 
 ---
 
