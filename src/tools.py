@@ -15,11 +15,22 @@ import pandas as pd
 from langchain_core.tools import tool
 
 from src.config import (
+    CONCENTRATION_MAX,
+    DOCS_DIR,
+    DRAWDOWN_STRONG,
+    DRAWDOWN_WARN,
+    DRAWDOWN_WINDOW,
     MARKET_DIR,
+    OVERHEAT_INDEX_END,
+    OVERHEAT_INDICES,
+    OVERHEAT_MA_GAP,
+    OVERHEAT_RSI,
     PORTFOLIO_CSV,
     RISK_ASSET_LIMIT,
+    RSI_WINDOW,
     SAFE_ASSET_KEYWORDS,
     SNAPSHOT_DATE,
+    TREND_MA_WINDOW,
 )
 
 SNAPSHOT_TS = pd.Timestamp(SNAPSHOT_DATE)
@@ -369,6 +380,205 @@ def check_pension_eligibility(products: list[str] | None = None) -> str:
         return json.dumps(check_portfolio_eligibility_data(), ensure_ascii=False)
     return json.dumps({"as_of": SNAPSHOT_DATE.isoformat(), "results": [check_eligibility_data(p) for p in products]},
                       ensure_ascii=False)
+
+
+# ── 시세 지표 (리밸런싱 ②~⑤, screen_stocks 공용) ──
+# 모두 종가 기준이고 SNAPSHOT_DATE(미국 지수는 OVERHEAT_INDEX_END)까지의 시세로 계산한다.
+
+
+def compute_indicators(close: pd.Series) -> dict:
+    """종가 시계열(날짜 오름차순) → 200일선·이격도·52주 최고가·낙폭·RSI(14).
+
+    - 200일선: 마지막 200거래일 종가 평균. 200거래일 미만이면 None (이력 부족).
+    - 52주 최고가: 마지막 252거래일 종가 최고값. 이력이 짧으면 있는 기간의 최고값 (high_window_days로 표시).
+    - RSI(14): Wilder 방식 (지수이동평균 alpha=1/14).
+    """
+    close = close.dropna().astype(float)
+    n = len(close)
+    last = float(close.iloc[-1])
+    ma200 = float(close.tail(TREND_MA_WINDOW).mean()) if n >= TREND_MA_WINDOW else None
+    high_win = close.tail(DRAWDOWN_WINDOW)
+    high_52w = float(high_win.max())
+
+    delta = close.diff()
+    gain = delta.clip(lower=0).ewm(alpha=1 / RSI_WINDOW, adjust=False, min_periods=RSI_WINDOW).mean()
+    loss = (-delta.clip(upper=0)).ewm(alpha=1 / RSI_WINDOW, adjust=False, min_periods=RSI_WINDOW).mean()
+    g, l = gain.iloc[-1], loss.iloc[-1]
+    if pd.isna(g) or pd.isna(l):
+        rsi = None
+    elif l == 0:
+        rsi = 100.0 if g > 0 else 50.0
+    else:
+        rsi = float(100 - 100 / (1 + g / l))
+
+    return {
+        "close": last,
+        "history_days": n,
+        "ma200": ma200,
+        "ma200_gap": (last / ma200 - 1) if ma200 else None,
+        "high_52w": high_52w,
+        "high_52w_date": high_win.idxmax(),
+        "high_window_days": len(high_win),
+        "drawdown": last / high_52w - 1,
+        "rsi14": rsi,
+    }
+
+
+def etf_close_series(ticker: str) -> pd.Series:
+    px = load_etf_prices()
+    s = px[px["ticker"] == ticker]
+    return s.set_index("date")["close"]
+
+
+@lru_cache(maxsize=1)
+def load_index_prices() -> pd.DataFrame:
+    """시장 지수 시세 (KOSPI, S&P500). 지수별로 OVERHEAT_INDEX_END(현지 날짜)까지 자른다."""
+    df = pd.read_parquet(MARKET_DIR / "index_ohlcv.parquet")
+    parts = [df[(df["index"] == name) & (df["date"] <= pd.Timestamp(end))] for name, end in OVERHEAT_INDEX_END.items()]
+    return pd.concat(parts).sort_values(["index", "date"]).reset_index(drop=True)
+
+
+def _pct(x: float | None) -> float | None:
+    return None if x is None else round(x * 100, 2)
+
+
+def _iso(ts) -> str:
+    return pd.Timestamp(ts).date().isoformat()
+
+
+@lru_cache(maxsize=1)
+def load_underlying_map() -> dict[str, str]:
+    """ETF 문서 front-matter의 기초지수_계열 (ticker → 계열). ⑤ 중복 판정에 쓴다."""
+    out = {}
+    for f in (DOCS_DIR / "etf").glob("*.md"):
+        if f.name.startswith("_"):
+            continue
+        text = f.read_text(encoding="utf-8")
+        t = re.search(r'^종목코드:\s*"?([^"\n]+)"?', text, re.M)
+        u = re.search(r'^기초지수_계열:\s*"?([^"\n]+)"?', text, re.M)
+        if t and u:
+            out[t.group(1).strip()] = u.group(1).strip()
+    return out
+
+
+# 중복 판정에서 빼는 계열 값 (기초지수가 없거나 확인 못 한 상품)
+NO_UNDERLYING = {"해당 없음", "확인 못 함", ""}
+
+
+# ── 리밸런싱 규칙 ②~⑤ (check_rebalancing_signals에서 조립, Phase 7) ──
+# 규칙마다 {rule, triggered, value, threshold, detail}을 돌려준다. 비율은 % 단위(소수 둘째 자리).
+
+
+def rule_drawdown(holdings: list[dict]) -> dict:
+    """② 고점 대비 낙폭: 52주 최고가 대비 −10% 이하 경고, −20% 이하 강한 경고. 매입가 대비 수익률을 함께 담는다."""
+    items = []
+    for h in holdings:
+        ind = compute_indicators(etf_close_series(h["ticker"]))
+        dd = ind["drawdown"]
+        level = "strong" if dd <= DRAWDOWN_STRONG else "warn" if dd <= DRAWDOWN_WARN else "none"
+        items.append({
+            "ticker": h["ticker"], "name": h["name"], "asset_class": h["asset_class"],
+            "close": int(ind["close"]), "high_52w": int(ind["high_52w"]), "high_52w_date": _iso(ind["high_52w_date"]),
+            "high_window_days": ind["high_window_days"],
+            "drawdown_pct": _pct(dd), "level": level,
+            "return_pct": h["return_pct"],  # 매입가 대비 (get_portfolio와 같은 값)
+            "zone": "profit" if h["return_pct"] > 0 else "loss" if h["return_pct"] < 0 else "flat",
+        })
+    items.sort(key=lambda x: x["drawdown_pct"])
+    flagged = [x for x in items if x["level"] != "none"]
+    return {
+        "rule": "② 고점 대비 낙폭",
+        "triggered": bool(flagged),
+        "value": {"strong": sum(x["level"] == "strong" for x in items), "warn": sum(x["level"] == "warn" for x in items),
+                  "worst": items[0]["name"] if items else None, "worst_drawdown_pct": items[0]["drawdown_pct"] if items else None},
+        "threshold": {"warn_pct": _pct(DRAWDOWN_WARN), "strong_pct": _pct(DRAWDOWN_STRONG), "window": "52주(252거래일) 종가 최고가"},
+        "detail": items,
+        "note": "zone: profit=매입가 대비 수익 구간(수익 일부 반납), loss=손실 구간(원금 손실 확대). "
+                "상장 252거래일 미만은 상장 이후 최고가 기준(high_window_days).",
+    }
+
+
+def rule_trend(holdings: list[dict]) -> dict:
+    """③ 추세 필터: 200일선 아래 / 위 / 이력 부족(200거래일 미만). 이력 부족은 경고 대상에서 뺀다."""
+    items = []
+    for h in holdings:
+        ind = compute_indicators(etf_close_series(h["ticker"]))
+        if ind["ma200"] is None:
+            status = "insufficient_history"
+        elif ind["close"] < ind["ma200"]:
+            status = "below_ma200"
+        else:
+            status = "above_ma200"
+        items.append({
+            "ticker": h["ticker"], "name": h["name"], "asset_class": h["asset_class"], "status": status,
+            "close": int(ind["close"]), "ma200": round(ind["ma200"], 2) if ind["ma200"] else None,
+            "ma200_gap_pct": _pct(ind["ma200_gap"]), "history_days": ind["history_days"],
+        })
+    by = {s: [x["name"] for x in items if x["status"] == s] for s in ("below_ma200", "above_ma200", "insufficient_history")}
+    return {
+        "rule": "③ 추세 필터 (200일선)",
+        "triggered": bool(by["below_ma200"]),
+        "value": {"below_ma200": len(by["below_ma200"]), "above_ma200": len(by["above_ma200"]),
+                  "insufficient_history": len(by["insufficient_history"])},
+        "threshold": {"ma_window_days": TREND_MA_WINDOW, "condition": "종가 < 200일 이동평균"},
+        "detail": items,
+        "groups": by,
+        "note": "insufficient_history(상장 200거래일 미만)는 추세 경고·비중 축소 검토 대상이 아니며 '이력 부족'으로 따로 표시.",
+    }
+
+
+def rule_overheat() -> dict:
+    """④ 과열 지표: 지수별로 이격도(종가/200일선 − 1) > +15% 또는 RSI(14) > 70이면 과열."""
+    px = load_index_prices()
+    markets = []
+    for name in OVERHEAT_INDICES:
+        s = px[px["index"] == name].set_index("date")["close"]
+        ind = compute_indicators(s)
+        gap_hit = ind["ma200_gap"] is not None and ind["ma200_gap"] > OVERHEAT_MA_GAP
+        rsi_hit = ind["rsi14"] is not None and ind["rsi14"] > OVERHEAT_RSI
+        markets.append({
+            "index": name, "symbol": OVERHEAT_INDICES[name], "as_of": _iso(s.index[-1]),
+            "basis": f"{'현지 ' if name != 'KOSPI' else ''}{_iso(s.index[-1])} 종가 기준",
+            "close": round(ind["close"], 2), "ma200": round(ind["ma200"], 2) if ind["ma200"] else None,
+            "ma200_gap_pct": _pct(ind["ma200_gap"]), "rsi14": round(ind["rsi14"], 2) if ind["rsi14"] is not None else None,
+            "high_52w": round(ind["high_52w"], 2), "high_52w_date": _iso(ind["high_52w_date"]),
+            "drawdown_pct": _pct(ind["drawdown"]),
+            "overheated": gap_hit or rsi_hit, "by_gap": gap_hit, "by_rsi": rsi_hit,
+        })
+    return {
+        "rule": "④ 과열 지표",
+        "triggered": any(m["overheated"] for m in markets),
+        "value": {m["index"]: m["overheated"] for m in markets},
+        "threshold": {"ma200_gap_pct": _pct(OVERHEAT_MA_GAP), "rsi14": OVERHEAT_RSI},
+        "detail": markets,
+        "note": "시장별로 따로 판정. 과열이면 안전자산 비중을 늘리는 시나리오 대상.",
+    }
+
+
+def rule_concentration(holdings: list[dict]) -> dict:
+    """⑤ 집중도·중복: 단일 종목 비중 > 40%, 같은 기초지수 계열 ETF 2개 이상 보유."""
+    over = [{"name": h["name"], "weight_pct": h["weight_pct"]} for h in holdings if h["weight_pct"] > CONCENTRATION_MAX * 100]
+    umap = load_underlying_map()
+    groups: dict[str, list[dict]] = {}
+    for h in holdings:
+        u = umap.get(h["ticker"], "")
+        if u not in NO_UNDERLYING:
+            groups.setdefault(u, []).append({"ticker": h["ticker"], "name": h["name"], "weight_pct": h["weight_pct"]})
+    dups = [
+        {"underlying": u, "count": len(v), "weight_pct_sum": round(sum(x["weight_pct"] for x in v), 2), "etfs": v}
+        for u, v in groups.items() if len(v) >= 2
+    ]
+    dups.sort(key=lambda d: -d["weight_pct_sum"])
+    top = max(holdings, key=lambda h: h["weight_pct"])
+    return {
+        "rule": "⑤ 집중도·중복",
+        "triggered": bool(over or dups),
+        "value": {"max_weight_name": top["name"], "max_weight_pct": top["weight_pct"],
+                  "over_limit": over, "duplicate_groups": len(dups)},
+        "threshold": {"single_weight_pct": _pct(CONCENTRATION_MAX), "same_underlying_min_count": 2},
+        "detail": dups,
+        "note": "기초지수 계열은 ETF 문서(data/docs/etf) front-matter 기준. 채권혼합·커버드콜도 주식 부분의 기초지수가 같으면 같은 계열로 본다.",
+    }
 
 
 # ── rank_etfs (계산부. 도구 래퍼와 by 옵션 확장은 Phase 8) ──
