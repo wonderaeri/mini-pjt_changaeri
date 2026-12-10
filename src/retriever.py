@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import pickle
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
@@ -74,10 +75,24 @@ def embed_texts(texts: list[str], workers: int = 8) -> list[list[float]]:
     return [cache[k] for k in keys]
 
 
-def chroma_collection(reset: bool = False):
-    import chromadb
+# 에이전트가 retrieve_docs를 병렬로 부르면 여러 스레드가 동시에 초기화한다.
+# Chroma PersistentClient를 동시에 만들면 "Could not connect to tenant" 오류가 나므로 잠금 아래 한 번만 만든다.
+_INIT_LOCK = threading.RLock()
+_client = None
 
-    client = chromadb.PersistentClient(path=str(CHROMA_PERSIST_DIR))
+
+def _chroma_client():
+    global _client
+    with _INIT_LOCK:
+        if _client is None:
+            import chromadb
+
+            _client = chromadb.PersistentClient(path=str(CHROMA_PERSIST_DIR))
+        return _client
+
+
+def chroma_collection(reset: bool = False):
+    client = _chroma_client()
     if reset:
         try:
             client.delete_collection(COLLECTION)
@@ -160,12 +175,16 @@ def _reranker():
 
 def warmup() -> None:
     """서버 시작 때 인덱스·리랭커를 미리 올린다 (첫 질의 지연 방지)."""
-    _bm25()
-    _reranker()
+    with _INIT_LOCK:
+        _bm25()
+        _reranker()
+        tokenize("준비")
+        chroma_collection()
 
 
 def _bm25_search(query: str, types: tuple[str, ...], n: int) -> list[str]:
-    bm25, ids, chunks = _bm25()
+    with _INIT_LOCK:
+        bm25, ids, chunks = _bm25()
     scores = bm25.get_scores(tokenize(query))
     order = sorted(range(len(ids)), key=lambda i: scores[i], reverse=True)
     out = []
@@ -210,7 +229,9 @@ def search(query: str, k: int = 5, scope: str = "all", rerank: bool = True) -> d
     _, _, chunks = _bm25()
     cands = [chunks[cid] for cid, _ in fused[: RERANK_TOP if rerank else max(k * 3, k)]]
     if rerank and cands:
-        scores = _reranker().predict([(query, c["text"]) for c in cands], batch_size=len(cands))
+        with _INIT_LOCK:
+            model = _reranker()
+        scores = model.predict([(query, c["text"]) for c in cands], batch_size=len(cands))
         ranked = sorted(zip(cands, (float(s) for s in scores)), key=lambda x: x[1], reverse=True)
     else:
         fused_score = dict(fused)

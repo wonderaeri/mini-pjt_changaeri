@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 
 import pandas as pd
@@ -180,4 +181,292 @@ def retrieve_docs(query: str, scope: str = "all") -> tuple[str, list[dict]]:
     return json.dumps({k: v for k, v in data.items() if k != "timing_s"}, ensure_ascii=False), data["docs"]
 
 
-TOOLS = [get_portfolio, retrieve_docs]
+# ── 퇴직연금 규제 판정 (check_pension_eligibility, rank_etfs, search_etfs 공용) ──
+
+# 근거 문서 (doc_id = 인용 출처). 해외 상장 불가는 법 조문이 아니라 증권사 안내 기준이다.
+BASIS_RISK_LIMIT = {
+    "basis": "근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)",
+    "basis_type": "법령",
+    "doc_ids": ["근로자퇴직급여보장법시행규칙_제10조", "퇴직연금감독규정_제11조"],
+}
+BASIS_LEVERAGE = {
+    "basis": "퇴직연금감독규정 제9조 제1항 제2호 마목 및 제3호 가목 (파생상품 위험평가액 비율 등 투자금지)",
+    "basis_type": "법령",
+    "doc_ids": ["퇴직연금감독규정_제9조"],
+}
+BASIS_FOREIGN = {
+    "basis": "증권사 안내 기준: 퇴직연금 계좌에서는 국내 거래소(KRX)에 상장된 ETF만 매매할 수 있음 (법 조문 아님)",
+    "basis_type": "증권사 안내",
+    "doc_ids": ["미래에셋_IRP투자가능ETF", "KB_퇴직연금ETF가이드"],
+}
+
+# 이름으로 판정하는 레버리지·인버스 표시. '숏'은 롱숏 선물 ETF(예: 360150)를 잡는다 (운용사 자료상 퇴직연금 불가).
+LEVERAGE_INVERSE_PATTERNS: list[tuple[str, str]] = [
+    (r"레버리지", "레버리지"),
+    (r"인버스", "인버스"),
+    (r"(?<![0-9A-Za-z])[2-9][Xx](?![A-Za-z])", "배율 2배 이상(2X 등)"),
+    (r"숏", "숏 포지션 포함 (롱숏 선물)"),
+]
+
+# 기준일 KRX 목록에 없는 해외 상장 ETF 중 자주 묻는 것. 배율·기초지수는 상품 설명 기준.
+# alt_keyword는 국내 상장 대체 상품을 찾을 때 search_etfs에 넘길 검색어다.
+FOREIGN_ETFS: dict[str, dict] = {
+    "QQQ": {"name": "Invesco QQQ Trust", "exchange": "NASDAQ", "leverage": 1, "underlying": "NASDAQ-100", "alt_keyword": "나스닥100"},
+    "QQQM": {"name": "Invesco NASDAQ 100 ETF", "exchange": "NASDAQ", "leverage": 1, "underlying": "NASDAQ-100", "alt_keyword": "나스닥100"},
+    "TQQQ": {"name": "ProShares UltraPro QQQ", "exchange": "NASDAQ", "leverage": 3, "underlying": "NASDAQ-100", "alt_keyword": "나스닥100"},
+    "QLD": {"name": "ProShares Ultra QQQ", "exchange": "NYSE Arca", "leverage": 2, "underlying": "NASDAQ-100", "alt_keyword": "나스닥100"},
+    "SQQQ": {"name": "ProShares UltraPro Short QQQ", "exchange": "NASDAQ", "leverage": -3, "underlying": "NASDAQ-100", "alt_keyword": "나스닥100"},
+    "SPY": {"name": "SPDR S&P 500 ETF Trust", "exchange": "NYSE Arca", "leverage": 1, "underlying": "S&P 500", "alt_keyword": "S&P500"},
+    "VOO": {"name": "Vanguard S&P 500 ETF", "exchange": "NYSE Arca", "leverage": 1, "underlying": "S&P 500", "alt_keyword": "S&P500"},
+    "IVV": {"name": "iShares Core S&P 500 ETF", "exchange": "NYSE Arca", "leverage": 1, "underlying": "S&P 500", "alt_keyword": "S&P500"},
+    "UPRO": {"name": "ProShares UltraPro S&P500", "exchange": "NYSE Arca", "leverage": 3, "underlying": "S&P 500", "alt_keyword": "S&P500"},
+    "SOXL": {"name": "Direxion Daily Semiconductor Bull 3X", "exchange": "NYSE Arca", "leverage": 3, "underlying": "미국 반도체 지수", "alt_keyword": "반도체"},
+    "SOXX": {"name": "iShares Semiconductor ETF", "exchange": "NASDAQ", "leverage": 1, "underlying": "미국 반도체 지수", "alt_keyword": "반도체"},
+    "SCHD": {"name": "Schwab U.S. Dividend Equity ETF", "exchange": "NYSE Arca", "leverage": 1, "underlying": "Dow Jones U.S. Dividend 100", "alt_keyword": "배당다우존스"},
+}
+
+# 국내 레버리지·인버스 ETF 이름에서 지워 기초지수 검색어를 만든다.
+_ALT_STRIP = r"레버리지|인버스|[2-9][Xx]|선물|\(합성[^)]*\)|\(H\)|단일종목|롱|숏"
+_BRANDS = r"^(KODEX|TIGER|RISE|ACE|SOL|PLUS|HANARO|KIWOOM|KoAct|TIME|1Q|WON|파워|DAISHIN|BNK|마이티|에셋플러스|TRUSTON|UNICORN|VITA|HK|KCGI|FOCUS|ITF|TREX)\s*"
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"\s+", "", str(s)).upper()
+
+
+def leverage_inverse_flags(name: str) -> list[str]:
+    """ETF 이름에서 레버리지·인버스·숏 표시를 찾는다."""
+    return [label for pat, label in LEVERAGE_INVERSE_PATTERNS if re.search(pat, name)]
+
+
+def judge_eligibility(name: str, exchange: str = "KRX", leverage: float | None = None) -> dict:
+    """퇴직연금(DC·IRP) 계좌에서 살 수 있는지 판정한다. 규칙 기반 순수 함수.
+
+    규칙 ② 레버리지·인버스 불가 (이름·배율), ③ 국내(KRX) 상장이 아니면 불가.
+    살 수 있으면 규칙 ①(위험자산 70% 한도)의 적용 대상인지(위험/안전자산)도 함께 돌려준다.
+    """
+    reasons = []
+    flags = leverage_inverse_flags(name)
+    if leverage is not None and leverage != 1:
+        flags.append(f"배율 {leverage:+g}배")
+    if flags:
+        reasons.append({"rule": "leverage_inverse", "detail": ", ".join(flags), **BASIS_LEVERAGE})
+    if exchange != "KRX":
+        reasons.append({"rule": "foreign_listed", "detail": f"상장 거래소: {exchange}", **BASIS_FOREIGN})
+
+    eligible = not reasons
+    result = {"eligible": eligible, "reasons": reasons}
+    if eligible:
+        asset_class = classify_asset(name)
+        result["asset_class"] = asset_class
+        result["risk_limit_note"] = (
+            "위험자산: 위험자산 합계가 적립금의 70% 이내여야 함" if asset_class == "risk"
+            else "안전자산: 70% 한도 계산에서 빠짐 (이름 기준 판정)"
+        )
+        result["reasons"] = [{"rule": "risk_limit", "detail": result["risk_limit_note"], **BASIS_RISK_LIMIT}]
+    return result
+
+
+def alternative_keyword(name: str) -> str | None:
+    """국내 레버리지·인버스 ETF 이름에서 같은 기초지수를 찾을 검색어를 만든다. 예: 'KODEX 레버리지' → '200'."""
+    if "숏" in name:  # 롱숏 선물은 같은 구조의 연금 가능 상품이 없다
+        return None
+    base = re.sub(_BRANDS, "", name)
+    base = re.sub(_ALT_STRIP, "", base).strip()
+    return base or "200"  # 'KODEX 레버리지'처럼 지수 이름이 없으면 코스피200
+
+
+def find_krx_etf(query: str) -> dict:
+    """종목코드 또는 이름으로 기준일 KRX ETF 목록에서 찾는다.
+
+    반환: {"status": "found"|"ambiguous"|"not_found", "etf": {...}, "candidates": [...]}
+    """
+    etfs = load_etf_list()
+    q = _norm(query)
+    hit = etfs[etfs["ticker"].str.upper() == q]
+    if hit.empty:
+        names = etfs["name"].map(_norm)
+        hit = etfs[names == q]
+        if hit.empty:
+            hit = etfs[names.str.contains(re.escape(q), regex=True)]
+    if len(hit) == 1:
+        r = hit.iloc[0]
+        return {"status": "found", "etf": {"ticker": r["ticker"], "name": r["name"]}}
+    if len(hit) > 1:
+        top = hit.sort_values("MarCap", ascending=False).head(5)
+        return {"status": "ambiguous", "candidates": top[["ticker", "name"]].to_dict(orient="records")}
+    return {"status": "not_found"}
+
+
+def check_eligibility_data(product: str) -> dict:
+    """상품 하나(이름·종목코드·해외 티커)의 퇴직연금 투자 가능 여부."""
+    query = product.strip()
+    foreign = FOREIGN_ETFS.get(query.upper())
+    if foreign:
+        j = judge_eligibility(foreign["name"], exchange=foreign["exchange"], leverage=foreign["leverage"])
+        return {
+            "query": product, "found_in": "해외 상장 ETF 표", "ticker": query.upper(), "name": foreign["name"],
+            "exchange": foreign["exchange"], "underlying": foreign["underlying"], "leverage": foreign["leverage"],
+            **j, "alternative_query": foreign["alt_keyword"],
+        }
+
+    found = find_krx_etf(query)
+    if found["status"] == "found":
+        etf = found["etf"]
+        j = judge_eligibility(etf["name"])
+        out = {"query": product, "found_in": f"KRX ETF 목록 ({SNAPSHOT_DATE.isoformat()})", **etf, "exchange": "KRX", **j}
+        if not j["eligible"]:
+            out["alternative_query"] = alternative_keyword(etf["name"])
+        return out
+    if found["status"] == "ambiguous":
+        return {"query": product, "eligible": None, "status": "ambiguous", "candidates": found["candidates"],
+                "detail": "이름이 여러 ETF와 겹친다. 어느 상품인지 되물을 것"}
+
+    # KRX 목록에 없고 영문 티커 모양이면 해외 상장으로 본다.
+    if re.fullmatch(r"[A-Za-z]{1,5}", query):
+        j = judge_eligibility(query.upper(), exchange="해외 (기준일 KRX 목록에 없음)")
+        return {"query": product, "ticker": query.upper(), "exchange": "해외 (추정)", **j,
+                "note": "배율·기초지수는 확인 못 함. 레버리지 여부는 판정하지 않았다"}
+    return {"query": product, "eligible": None, "status": "not_found",
+            "detail": f"기준일({SNAPSHOT_DATE.isoformat()}) KRX ETF 목록에 없는 상품. 추측하지 말고 확인 못 했다고 안내할 것"}
+
+
+def check_portfolio_eligibility_data() -> dict:
+    """보유 종목 전체에 규칙 ①②③을 적용한다."""
+    pf = get_portfolio_data()
+    holdings = []
+    for h in pf["holdings"]:
+        j = judge_eligibility(h["name"])
+        holdings.append({"ticker": h["ticker"], "name": h["name"], "eligible": j["eligible"],
+                         "asset_class": j.get("asset_class"), "weight_pct": h["weight_pct"]})
+    alloc = pf["allocation"]
+    return {
+        "as_of": pf["as_of"],
+        "holdings": holdings,
+        "ineligible_count": sum(not h["eligible"] for h in holdings),
+        "risk_limit": {
+            "rule": "risk_limit", "risk_pct": alloc["risk_pct"], "limit_pct": alloc["risk_limit_pct"],
+            "compliant": not alloc["exceeds_limit"],
+            "excess_pp": round(alloc["risk_pct"] - alloc["risk_limit_pct"], 2),
+            **BASIS_RISK_LIMIT,
+        },
+    }
+
+
+@tool
+def check_pension_eligibility(products: list[str] | None = None) -> str:
+    """퇴직연금(DC·IRP) 계좌 규제를 규칙으로 판정한다.
+
+    - products에 ETF 이름·종목코드·해외 티커(예: ["TQQQ", "KODEX 레버리지"])를 넣으면 상품별로 살 수 있는지 판정한다.
+      규칙: 레버리지·인버스(이름에 레버리지·인버스·2X·숏) 불가 — 퇴직연금감독규정 제9조 제1항 제2호 마목 및 제3호 가목.
+      국내(KRX) 상장이 아니면 불가 — 증권사 안내 기준(법 조문이 아님).
+      살 수 있는 상품은 위험/안전자산 분류(70% 한도 적용 여부)를 함께 돌려준다.
+    - products를 비우면 내 보유 종목 전체와 위험자산 70% 한도(시행규칙 제10조 제1항) 준수 여부를 판정한다.
+    불가 판정에는 alternative_query가 붙는다. 대체 상품은 search_etfs(alternative_query)로 찾는다.
+    근거 조항 원문 인용이 필요하면 retrieve_docs(scope="regulation")로 basis의 doc_id 문서를 찾는다.
+    """
+    if not products:
+        return json.dumps(check_portfolio_eligibility_data(), ensure_ascii=False)
+    return json.dumps({"as_of": SNAPSHOT_DATE.isoformat(), "results": [check_eligibility_data(p) for p in products]},
+                      ensure_ascii=False)
+
+
+# ── rank_etfs (계산부. 도구 래퍼와 by 옵션 확장은 Phase 8) ──
+
+PERIOD_MONTHS = {"1M": 1, "3M": 3, "6M": 6, "1Y": 12}
+
+
+def rank_etfs_data(by: str = "return", period: str = "3M", top_n: int = 5, pension_only: bool = True) -> dict:
+    """기간 수익률 순위. 수익률 = 기준일 종가 ÷ (SNAPSHOT_DATE − 기간) 이하 마지막 종가 − 1.
+
+    시작일 이전 시세가 없는 ETF는 뺀다. pension_only면 judge_eligibility로 연금 불가 ETF를 뺀다.
+    """
+    if by != "return":
+        raise ValueError(f"지원하지 않는 기준: {by}")
+    months = PERIOD_MONTHS[period.upper()]
+    start = (SNAPSHOT_TS - pd.DateOffset(months=months)).normalize()
+
+    px = load_etf_prices()
+    end_px = px.groupby("ticker").last()
+    start_px = px[px["date"] <= start].groupby("ticker").last()
+    df = end_px[["date", "close"]].join(start_px[["date", "close"]], rsuffix="_start", how="inner")
+    df = df[df["date"] == SNAPSHOT_TS]  # 기준일에 거래된 ETF만
+    df["return_pct"] = (df["close"] / df["close_start"] - 1) * 100
+    names = load_etf_list().set_index("ticker")["name"]
+    df = df.join(names, how="inner").sort_values("return_pct", ascending=False)
+
+    excluded: dict[str, int] = {}
+    excluded_examples: list[str] = []
+    excluded_count = 0
+    rows = []
+    for ticker, r in df.iterrows():
+        j = judge_eligibility(r["name"])
+        if pension_only and not j["eligible"]:
+            excluded_count += 1
+            for reason in j["reasons"]:
+                excluded[reason["rule"]] = excluded.get(reason["rule"], 0) + 1
+            if len(rows) < top_n:
+                excluded_examples.append(f"{r['name']} ({r['return_pct']:+.2f}%)")
+            continue
+        if len(rows) < top_n:
+            rows.append({
+                "rank": len(rows) + 1, "ticker": ticker, "name": r["name"], "asset_class": j.get("asset_class"),
+                "start_close": int(r["close_start"]), "end_close": int(r["close"]), "return_pct": round(r["return_pct"], 2),
+            })
+    return {
+        "by": by, "period": period.upper(),
+        "start_date": start_px.loc[[x["ticker"] for x in rows], "date"].max().date().isoformat() if rows else start.date().isoformat(),
+        "end_date": SNAPSHOT_DATE.isoformat(),
+        "pension_only": pension_only, "universe": int(len(df)),
+        "results": rows,
+        "excluded_count": excluded_count,
+        "excluded_by_reason": excluded,
+        "excluded_above_cutoff": excluded_examples,  # 순위 안에 들 뻔했던 불가 상품
+    }
+
+
+# ── search_etfs (최소 구현: 이름 검색 + 연금 가능 필터) ──
+
+
+def search_etfs_data(keyword: str, top_n: int = 5, pension_only: bool = True) -> dict:
+    """이름에 검색어가 들어간 KRX ETF를 시가총액 순으로 찾는다. pension_only면 연금 불가 ETF를 뺀다."""
+    etfs = load_etf_list()
+    words = [_norm(w) for w in re.split(r"[\s,]+", keyword) if w]
+    names = etfs["name"].map(_norm)
+    mask = pd.Series(True, index=etfs.index)
+    for w in words:
+        mask &= names.str.contains(re.escape(w), regex=True)
+    hit = etfs[mask].sort_values("MarCap", ascending=False)
+
+    excluded: dict[str, int] = {}
+    rows = []
+    for r in hit.itertuples(index=False):
+        j = judge_eligibility(r.name)
+        if pension_only and not j["eligible"]:
+            for reason in j["reasons"]:
+                excluded[reason["rule"]] = excluded.get(reason["rule"], 0) + 1
+            continue
+        lc = last_close(r.ticker)
+        rows.append({
+            "ticker": r.ticker, "name": r.name, "asset_class": j.get("asset_class"),
+            "close": int(lc[0]) if lc else None, "marcap_100m_krw": int(r.MarCap),
+        })
+        if len(rows) >= top_n:
+            break
+    return {
+        "as_of": SNAPSHOT_DATE.isoformat(), "keyword": keyword, "pension_only": pension_only,
+        "results": rows, "excluded_by_reason": excluded, "sort": "시가총액(억 원) 내림차순",
+    }
+
+
+@tool
+def search_etfs(keyword: str, top_n: int = 5) -> str:
+    """국내(KRX) 상장 ETF를 이름 검색어로 찾는다. 퇴직연금 계좌에서 살 수 없는 ETF(레버리지·인버스 등)는 뺀다.
+
+    예: "나스닥100", "S&P500", "200", "반도체", "배당다우존스". 시가총액 순으로 top_n개를 돌려준다.
+    check_pension_eligibility가 불가로 판정한 상품의 대체 상품(같은 기초지수)을 찾을 때 그 결과의 alternative_query를 넣는다.
+    """
+    return json.dumps(search_etfs_data(keyword, top_n=top_n), ensure_ascii=False)
+
+
+TOOLS = [get_portfolio, retrieve_docs, check_pension_eligibility, search_etfs]
