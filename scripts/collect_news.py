@@ -18,7 +18,8 @@
 - data/docs/news/_meta_{SNAPSHOT_DATE}.json                       : 수집 시각·쿼리·건수
 
 사용:
-    python scripts/collect_news.py
+    python scripts/collect_news.py              # RSS 수집 (네트워크) → 원본·기사 파일
+    python scripts/collect_news.py --from-raw   # 네트워크 없이 _raw 원본에서 기사 파일만 다시 만듦
 """
 
 from __future__ import annotations
@@ -190,13 +191,36 @@ def filename(it: dict) -> str:
     return f"{ts}_{src}_{h}.md"
 
 
-def main() -> None:
-    items = collect()
+SNAPSHOT_END_KST = datetime.combine(SNAPSHOT_DATE + timedelta(days=1), datetime.min.time(), KST)
+
+
+def write_articles(items: list[dict]) -> list[dict]:
+    """기사 1건 = 파일 1개. 기준일(KST) 이후 발행 기사는 쓰지 않는다 (스냅샷 고정)."""
+    kept = [it for it in items if datetime.fromisoformat(it["published_kst"]) < SNAPSHOT_END_KST]
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for old in OUT_DIR.glob("*.md"):
         old.unlink()
-    for it in items:
-        (OUT_DIR / filename(it)).write_text(to_markdown(it), encoding="utf-8")
+    names = set()
+    for it in kept:
+        name = filename(it)
+        if name in names:  # 같은 분·매체·제목 해시 충돌 방지
+            raise RuntimeError(f"파일명 중복: {name}")
+        names.add(name)
+        (OUT_DIR / name).write_text(to_markdown(it), encoding="utf-8")
+    print(f"기사 파일: {len(kept)}건 저장, 기준일 이후 제외 {len(items) - len(kept)}건 → {OUT_DIR}")
+    return kept
+
+
+def main() -> None:
+    if "--from-raw" in sys.argv:
+        raw = NEWS_DIR / f"_raw_{SNAPSHOT_DATE.isoformat()}.jsonl"
+        items = [json.loads(line) for line in raw.read_text(encoding="utf-8").splitlines() if line.strip()]
+        print(f"원본: {len(items)}건 ({raw.name})")
+        write_articles(items)
+        return
+
+    items = collect()
+    items = write_articles(items)
 
     raw = NEWS_DIR / f"_raw_{SNAPSHOT_DATE.isoformat()}.jsonl"
     raw.write_text("\n".join(json.dumps(it, ensure_ascii=False) for it in items) + "\n", encoding="utf-8")

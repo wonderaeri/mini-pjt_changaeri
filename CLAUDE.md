@@ -223,7 +223,7 @@ README는 다음 섹션을 반드시 포함한다: 무엇을 푸나 / 활용한 
 - [x] test_queries.csv 15~20건 작성
 - [x] 스냅샷 수집 (기준일 2026-12-09): 시세 (KRX ETF 전체 + KOSPI·S&P500 지수, 최소 250거래일), 뉴스 RSS
 - [x] 규정 문서 수집 → `data/docs/regulations/` (법령 원문 3종 + 해설 3건, §6 규칙대로)
-- [ ] ETF 문서 수집 → `data/docs/etf/`
+- [x] ETF 문서 수집 → `data/docs/etf/`
 - [x] 샘플 포트폴리오 작성 → `data/portfolio.csv` (문제를 일부러 심음)
 - [ ] 15분 전 강사에게 진도 공유
 
