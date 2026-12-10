@@ -728,20 +728,31 @@ def check_rebalancing_signals(target_risk_ratio: float | None = None, new_contri
     return json.dumps(check_rebalancing_signals_data(target_risk_ratio, new_contribution), ensure_ascii=False)
 
 
-# ── rank_etfs (계산부. 도구 래퍼와 by 옵션 확장은 Phase 8) ──
+# ── rank_etfs ──
 
 PERIOD_MONTHS = {"1M": 1, "3M": 3, "6M": 6, "1Y": 12}
+RANK_BY = {"return": "기간 수익률(%)", "volume": "기간 일평균 거래량(주)", "amount": "기간 일평균 거래대금(원)"}
+
+
+def period_start(period: str) -> pd.Timestamp:
+    """상대 기간의 시작일 = SNAPSHOT_DATE − 기간 (datetime.today()를 쓰지 않는다)."""
+    p = period.upper()
+    if p not in PERIOD_MONTHS:
+        raise ValueError(f"지원하지 않는 기간: {period} (가능: {', '.join(PERIOD_MONTHS)})")
+    return (SNAPSHOT_TS - pd.DateOffset(months=PERIOD_MONTHS[p])).normalize()
 
 
 def rank_etfs_data(by: str = "return", period: str = "3M", top_n: int = 5, pension_only: bool = True) -> dict:
-    """기간 수익률 순위. 수익률 = 기준일 종가 ÷ (SNAPSHOT_DATE − 기간) 이하 마지막 종가 − 1.
+    """기간별 ETF 순위.
 
-    시작일 이전 시세가 없는 ETF는 뺀다. pension_only면 judge_eligibility로 연금 불가 ETF를 뺀다.
+    - return: 기간 수익률 = 기준일 종가 ÷ (SNAPSHOT_DATE − 기간) 이하 마지막 종가 − 1.
+    - volume / amount: 시작일 다음 거래일 ~ 기준일의 일평균 거래량(주) / 거래대금(종가 × 거래량, 원).
+    시작일 이전 시세가 없는 ETF(기간 중 상장)와 기준일에 거래되지 않은 ETF는 뺀다.
+    pension_only면 judge_eligibility로 연금 불가 ETF를 빼고, 제외 건수와 이유별 집계를 돌려준다.
     """
-    if by != "return":
-        raise ValueError(f"지원하지 않는 기준: {by}")
-    months = PERIOD_MONTHS[period.upper()]
-    start = (SNAPSHOT_TS - pd.DateOffset(months=months)).normalize()
+    if by not in RANK_BY:
+        raise ValueError(f"지원하지 않는 기준: {by} (가능: {', '.join(RANK_BY)})")
+    start = period_start(period)
 
     px = load_etf_prices()
     end_px = px.groupby("ticker").last()
@@ -749,11 +760,16 @@ def rank_etfs_data(by: str = "return", period: str = "3M", top_n: int = 5, pensi
     df = end_px[["date", "close"]].join(start_px[["date", "close"]], rsuffix="_start", how="inner")
     df = df[df["date"] == SNAPSHOT_TS]  # 기준일에 거래된 ETF만
     df["return_pct"] = (df["close"] / df["close_start"] - 1) * 100
+    win = px[px["date"] > start].assign(amount=lambda d: d["close"] * d["volume"])
+    agg = win.groupby("ticker").agg(avg_volume=("volume", "mean"), avg_amount=("amount", "mean"), days=("date", "count"))
+    df = df.join(agg, how="left")
+    sort_col = {"return": "return_pct", "volume": "avg_volume", "amount": "avg_amount"}[by]
     names = load_etf_list().set_index("ticker")["name"]
-    df = df.join(names, how="inner").sort_values("return_pct", ascending=False)
+    df = df.join(names, how="inner").sort_values(sort_col, ascending=False)
 
     excluded: dict[str, int] = {}
     excluded_examples: list[str] = []
+    excluded_obvious = 0
     excluded_count = 0
     rows = []
     for ticker, r in df.iterrows():
@@ -762,24 +778,166 @@ def rank_etfs_data(by: str = "return", period: str = "3M", top_n: int = 5, pensi
             excluded_count += 1
             for reason in j["reasons"]:
                 excluded[reason["rule"]] = excluded.get(reason["rule"], 0) + 1
+            # 순위 안에 들 뻔한 불가 상품 중 이름만으로는 불가인지 알기 어려운 것(롱숏 선물)만 이름을 남긴다.
+            # 레버리지·인버스·2X는 건수만 돌려준다 (살 수 없는 고수익 상품을 답변에 소개하지 않게).
             if len(rows) < top_n:
-                excluded_examples.append(f"{r['name']} ({r['return_pct']:+.2f}%)")
+                if set(leverage_inverse_flags(r["name"])) <= {"숏 포지션 포함 (롱숏 선물)"}:
+                    shown = f"{r['return_pct']:+.2f}%" if by == "return" else f"{int(round(r[sort_col])):,}"
+                    excluded_examples.append(f"{r['name']} ({shown})")
+                else:
+                    excluded_obvious += 1
             continue
         if len(rows) < top_n:
             rows.append({
                 "rank": len(rows) + 1, "ticker": ticker, "name": r["name"], "asset_class": j.get("asset_class"),
                 "start_close": int(r["close_start"]), "end_close": int(r["close"]), "return_pct": round(r["return_pct"], 2),
+                "avg_volume": int(round(r["avg_volume"])), "avg_amount_krw": int(round(r["avg_amount"])),
             })
     return {
-        "by": by, "period": period.upper(),
+        "by": by, "by_label": RANK_BY[by], "period": period.upper(),
         "start_date": start_px.loc[[x["ticker"] for x in rows], "date"].max().date().isoformat() if rows else start.date().isoformat(),
         "end_date": SNAPSHOT_DATE.isoformat(),
+        "basis": f"{SNAPSHOT_DATE.isoformat()} 종가 기준",
         "pension_only": pension_only, "universe": int(len(df)),
         "results": rows,
         "excluded_count": excluded_count,
         "excluded_by_reason": excluded,
-        "excluded_above_cutoff": excluded_examples,  # 순위 안에 들 뻔했던 불가 상품
+        "excluded_above_cutoff": excluded_examples,  # 순위 안에 들 뻔했던 불가 상품 (이름으로 알기 어려운 것만)
+        "excluded_above_cutoff_leverage_inverse": excluded_obvious,  # 순위 안에 들 뻔했던 레버리지·인버스 건수
+        "note": "excluded_above_cutoff 상품은 이름과 함께 '연금 계좌 불가라 제외'로 안내. 레버리지·인버스는 이름·수익률을 쓰지 않고 건수만 안내.",
     }
+
+
+@tool
+def rank_etfs(by: str = "return", period: str = "3M", top_n: int = 5, pension_only: bool = True) -> str:
+    """국내(KRX) 상장 ETF 전체에서 기간별 순위를 매긴다. 기본으로 퇴직연금 계좌에서 살 수 없는 ETF(레버리지·인버스 등)는 뺀다.
+
+    - by: "return"(기간 수익률) | "volume"(일평균 거래량) | "amount"(일평균 거래대금)
+    - period: "1M" | "3M" | "6M" | "1Y". 기간은 기준일(2026-12-09)부터 거꾸로 센다 (예: 3M = 2026-09-09~2026-12-09).
+    - top_n: 개수 (기본 5)
+    - pension_only: 기본 True. 사용자가 연금과 무관한 전체 순위를 명시적으로 원할 때만 False.
+    결과의 start_date·end_date로 조회 기간을 답변에 밝히고, excluded_count·excluded_by_reason으로 뺀 상품을 안내한다.
+    "수익률 상위", "많이 오른 ETF", "거래량 많은 ETF", "순위" 같은 질문에 쓴다.
+    """
+    return json.dumps(rank_etfs_data(by, period, top_n, pension_only), ensure_ascii=False)
+
+
+# ── screen_stocks (기술적 조건 스크리닝) ──
+
+SCREEN_CONDITIONS = {
+    "cross_above_ma200": "최근 window 거래일 안에 200일선을 아래→위로 돌파했고 기준일에도 위",
+    "cross_below_ma200": "최근 window 거래일 안에 200일선을 위→아래로 이탈했고 기준일에도 아래",
+    "above_ma200": "기준일 종가가 200일선 위",
+    "below_ma200": "기준일 종가가 200일선 아래",
+    "new_52w_high": "최근 window 거래일 안에 52주(252거래일) 종가 최고가를 새로 씀",
+    "drawdown_20": "52주 종가 최고가 대비 −20% 이하",
+}
+
+
+@lru_cache(maxsize=1)
+def _close_matrix() -> pd.DataFrame:
+    """날짜 × 종목 종가 표 (SNAPSHOT_DATE까지)."""
+    return load_etf_prices().pivot(index="date", columns="ticker", values="close").sort_index()
+
+
+def screen_stocks_data(condition: str = "cross_above_ma200", window: int = 5, universe: str = "all",
+                       top_n: int = 10, pension_only: bool = True) -> dict:
+    """기술적 조건으로 ETF를 거른다. 지표는 종가 기준이며 compute_indicators와 같은 정의(200거래일 평균, 252거래일 최고가)다.
+
+    universe: "all"(KRX ETF 전체) | "portfolio"(보유 종목). 200거래일 미만 종목은 200일선 조건에서 뺀다(이력 부족).
+    """
+    if condition not in SCREEN_CONDITIONS:
+        raise ValueError(f"지원하지 않는 조건: {condition} (가능: {', '.join(SCREEN_CONDITIONS)})")
+    window = max(1, int(window))
+    close = _close_matrix()
+    if universe == "portfolio":
+        close = close[[t for t in load_portfolio()["ticker"] if t in close.columns]]
+    elif universe != "all":
+        raise ValueError("universe는 'all' 또는 'portfolio'")
+    close = close.loc[:, close.iloc[-1].notna()]  # 기준일에 거래된 종목만
+
+    ma = close.rolling(TREND_MA_WINDOW, min_periods=TREND_MA_WINDOW).mean()
+    high = close.rolling(DRAWDOWN_WINDOW, min_periods=1).max()
+    last, ma_last, high_last = close.iloc[-1], ma.iloc[-1], high.iloc[-1]
+    history = close.notna().sum()
+    gap = last / ma_last - 1
+    dd = last / high_last - 1
+    above = (close > ma).where(ma.notna())
+
+    cross_date = pd.Series(pd.NaT, index=close.columns)
+    if condition in ("cross_above_ma200", "cross_below_ma200"):
+        up = condition == "cross_above_ma200"
+        prev = above.shift(1)
+        crossed = (above == up) & (prev == (not up)) & prev.notna()
+        recent = crossed.tail(window)
+        hit = recent.any() & (above.iloc[-1] == up)
+        cross_date = recent.apply(lambda c: c[c].index.max() if c.any() else pd.NaT)
+        sort_key = gap if up else -gap
+    elif condition == "above_ma200":
+        hit, sort_key = above.iloc[-1] == True, gap  # noqa: E712 (NaN 제외)
+    elif condition == "below_ma200":
+        hit, sort_key = above.iloc[-1] == False, -gap  # noqa: E712
+    elif condition == "new_52w_high":
+        # 상장 252거래일 미만은 '상장 이후 최고가'일 뿐이라 52주 신고가로 보지 않는다.
+        is_high = close.eq(high) & close.notna()
+        recent = is_high.tail(window)
+        hit = recent.any() & (history >= DRAWDOWN_WINDOW)
+        cross_date = recent.apply(lambda c: c[c].index.max() if c.any() else pd.NaT)
+        sort_key = -dd
+    else:  # drawdown_20
+        hit, sort_key = dd <= DRAWDOWN_STRONG, -dd
+    hit = hit.fillna(False).astype(bool)
+
+    names = load_etf_list().set_index("ticker")["name"]
+    tickers = sort_key[hit].sort_values(ascending=False).index
+    excluded: dict[str, int] = {}
+    rows = []
+    matched = 0
+    for t in tickers:
+        name = names.get(t, t)
+        j = judge_eligibility(name)
+        if pension_only and not j["eligible"]:
+            for reason in j["reasons"]:
+                excluded[reason["rule"]] = excluded.get(reason["rule"], 0) + 1
+            continue
+        matched += 1
+        if len(rows) < top_n:
+            rows.append({
+                "ticker": t, "name": name, "asset_class": j.get("asset_class"), "close": int(last[t]),
+                "ma200": round(float(ma_last[t]), 2) if pd.notna(ma_last[t]) else None,
+                "ma200_gap_pct": _pct(float(gap[t])) if pd.notna(gap[t]) else None,
+                "high_52w": int(high_last[t]), "drawdown_pct": _pct(float(dd[t])), "history_days": int(history[t]),
+                **({"signal_date": _iso(cross_date[t])} if pd.notna(cross_date[t]) else {}),
+            })
+    window_dates = close.index[-window:]
+    return {
+        "condition": condition, "condition_label": SCREEN_CONDITIONS[condition],
+        "window": window, "window_start": _iso(window_dates[0]), "window_end": _iso(window_dates[-1]),
+        "basis": f"{SNAPSHOT_DATE.isoformat()} 종가 기준", "universe": universe,
+        "pension_only": pension_only, "screened": int(close.shape[1]),
+        "insufficient_history": int(ma_last.isna().sum()),  # 200거래일 미만
+        "under_52w_history": int((history < DRAWDOWN_WINDOW).sum()),  # 252거래일 미만 (신고가 판정 제외, 낙폭은 상장 이후 최고가 기준)
+        "matched": matched, "results": rows,
+        "excluded_by_reason": excluded,
+        "note": "기술적 조건에 맞는 종목 목록일 뿐 매수·매도 신호가 아님. 200거래일 미만 종목은 200일선 조건에서, 252거래일 미만 종목은 52주 신고가에서 제외.",
+    }
+
+
+@tool
+def screen_stocks(condition: str = "cross_above_ma200", window: int = 5, universe: str = "all", top_n: int = 10) -> str:
+    """기술적 조건으로 국내(KRX) 상장 ETF를 거른다 (퇴직연금 계좌에서 살 수 없는 ETF는 뺀다).
+
+    condition:
+    - "cross_above_ma200": 최근 window 거래일 안에 200일선 상향 돌파 (기본)
+    - "cross_below_ma200": 최근 window 거래일 안에 200일선 하향 이탈
+    - "above_ma200" / "below_ma200": 기준일 종가가 200일선 위 / 아래
+    - "new_52w_high": 최근 window 거래일 안에 52주 신고가
+    - "drawdown_20": 52주 최고가 대비 −20% 이하
+    window: 돌파·신고가를 찾을 최근 거래일 수 (기본 5, 기준일 2026-12-09에서 거꾸로).
+    universe: "all"(KRX ETF 전체, 기본) | "portfolio"(내 보유 종목만. 보유 종목 점검은 check_rebalancing_signals가 우선).
+    "200일선 돌파한 ETF", "신고가 ETF", "많이 빠진 ETF 찾아줘" 같은 시장 전체 탐색 질문에 쓴다.
+    """
+    return json.dumps(screen_stocks_data(condition, window, universe, top_n), ensure_ascii=False)
 
 
 # ── search_etfs (최소 구현: 이름 검색 + 연금 가능 필터) ──
@@ -826,4 +984,7 @@ def search_etfs(keyword: str, top_n: int = 5) -> str:
     return json.dumps(search_etfs_data(keyword, top_n=top_n), ensure_ascii=False)
 
 
-TOOLS = [get_portfolio, retrieve_docs, check_pension_eligibility, search_etfs, check_rebalancing_signals]
+TOOLS = [
+    get_portfolio, retrieve_docs, check_pension_eligibility, search_etfs,
+    check_rebalancing_signals, rank_etfs, screen_stocks,
+]

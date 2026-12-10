@@ -1,0 +1,72 @@
+"""rank_etfs·screen_stocks 단위 테스트 (TASKS.md 8-1). 기간은 모두 SNAPSHOT_DATE 기준."""
+
+import json
+
+import pytest
+
+from src.tools import rank_etfs, rank_etfs_data, screen_stocks, screen_stocks_data
+
+
+def test_rank_period_is_snapshot_based():
+    """'최근 3개월' = 2026-09-09 ~ 2026-12-09 (datetime.today() 아님)."""
+    r = rank_etfs_data(by="return", period="3M", top_n=5)
+    assert (r["start_date"], r["end_date"]) == ("2026-09-09", "2026-12-09")
+
+
+def test_rank_by_volume_excludes_ineligible():
+    r = rank_etfs_data(by="volume", period="1M", top_n=5)
+    names = [x["name"] for x in r["results"]]
+    assert len(names) == 5
+    assert not any(k in n for n in names for k in ("레버리지", "인버스"))
+    assert r["excluded_count"] > 0 and "leverage_inverse" in r["excluded_by_reason"]
+    vols = [x["avg_volume"] for x in r["results"]]
+    assert vols == sorted(vols, reverse=True)
+
+
+def test_rank_pension_only_off_includes_inverse():
+    r = rank_etfs_data(by="return", period="3M", top_n=3, pension_only=False)
+    assert any("인버스2X" in x["name"] for x in r["results"])
+
+
+def test_rank_invalid_args():
+    with pytest.raises(ValueError):
+        rank_etfs_data(by="per")
+    with pytest.raises(ValueError):
+        rank_etfs_data(period="2W")
+
+
+def test_rank_tool_wrapper_json():
+    out = json.loads(rank_etfs.invoke({"by": "return", "period": "3M", "top_n": 5}))
+    assert out["results"][0]["name"] == "TIGER 글로벌AI사이버보안"
+
+
+def test_screen_cross_above_ma200_returns_results():
+    """8-1 확인: 200일선 돌파 스크리닝이 결과를 돌려준다."""
+    s = screen_stocks_data("cross_above_ma200", window=5)
+    assert s["window_end"] == "2026-12-09"
+    assert s["matched"] > 0 and s["results"]
+    for x in s["results"]:
+        assert x["ma200_gap_pct"] > 0  # 기준일에 200일선 위
+        assert "2026-12-03" <= x["signal_date"] <= "2026-12-09"
+        assert not any(k in x["name"] for k in ("레버리지", "인버스"))
+
+
+def test_screen_portfolio_below_matches_rule_trend():
+    """보유 종목 200일선 아래 11종 = 리밸런싱 ③과 같은 정의 (P08)."""
+    s = screen_stocks_data("below_ma200", universe="portfolio", top_n=20)
+    assert s["screened"] == 15 and s["matched"] == 11 and s["insufficient_history"] == 2
+
+
+def test_screen_new_high_needs_full_history():
+    s = screen_stocks_data("new_52w_high", top_n=50)
+    assert all(x["history_days"] >= 252 for x in s["results"])
+
+
+def test_screen_tool_wrapper_json():
+    out = json.loads(screen_stocks.invoke({"condition": "cross_above_ma200"}))
+    assert out["condition"] == "cross_above_ma200"
+
+
+def test_screen_invalid_condition():
+    with pytest.raises(ValueError):
+        screen_stocks_data("golden_cross")

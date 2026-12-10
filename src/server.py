@@ -31,6 +31,13 @@ def _warmup() -> None:
     except Exception:  # 인덱스가 없어도 서버는 뜨게 한다 (retrieve_docs 호출 때 오류)
         log.exception("warmup failed — scripts/build_index.py를 먼저 실행했는지 확인")
 
+    # 시세 스냅샷·지표 표와 에이전트 그래프도 미리 만든다 (도구 첫 호출 지연 방지).
+    from src.agent import build_agent
+    from src.tools import _close_matrix, load_etf_list, load_index_prices, load_underlying_map
+
+    _close_matrix(), load_etf_list(), load_index_prices(), load_underlying_map()
+    build_agent()
+
 
 @app.get("/health")
 def health() -> dict:

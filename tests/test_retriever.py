@@ -69,3 +69,34 @@ def test_scope_filters_doc_type():
 def test_one_chunk_per_doc():
     ids = doc_ids("퇴직연금감독규정 제9조 집합투자증권 위험평가액", k=5)
     assert len(ids) == len(set(ids))
+
+
+@needs_index
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        ("레버리지 ETF 투자 금지", "퇴직연금감독규정_제9조"),
+        ("위험자산 한도", "근로자퇴직급여보장법시행규칙_제10조"),
+        ("KODEX 레버리지 퇴직연금 투자 가능 여부", "퇴직연금감독규정_제9조"),
+        ("IRP 위험자산 투자 한도 근거 조항", "근로자퇴직급여보장법시행규칙_제10조"),
+    ],
+)
+def test_regulation_default_top3(query, expected):
+    """8-4: 규정 범위 기본값(리랭커 건너뜀)에서도 정답 법령이 top-3."""
+    from src.retriever import search
+
+    r = search(query, k=3, scope="regulation")
+    assert r["rerank"] is False
+    assert expected in [x["doc_id"] for x in r["results"]]
+
+
+@needs_index
+def test_search_cache_same_result():
+    from src.retriever import search
+
+    a = search("위험자산 한도 개정", k=5, scope="regulation")
+    b = search("위험자산 한도 개정", k=5, scope="regulation")
+    assert b["cached"] is True
+    assert [x["doc_id"] for x in a["results"]] == [x["doc_id"] for x in b["results"]]
+    b["results"].clear()  # 캐시 원본이 오염되지 않아야 함
+    assert search("위험자산 한도 개정", k=5, scope="regulation")["results"]

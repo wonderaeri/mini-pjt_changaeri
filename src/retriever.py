@@ -1,7 +1,7 @@
 """RAG 파이프라인 — BM25 + 벡터 하이브리드 검색, 리랭킹, 쿼리 확장 (CLAUDE.md §4 패턴 3).
 
-Phase 3: 인덱스 빌드와 검색이 같이 쓰는 부분(토크나이저, 임베딩, 경로)만 둔다.
-하이브리드 검색·리랭킹·쿼리 확장은 Phase 4에서 붙인다.
+인덱스 빌드(scripts/build_index.py)와 검색이 같이 쓰는 부분(토크나이저, 임베딩, 경로)과
+하이브리드 검색·리랭킹·쿼리 확장·결과 캐시를 둔다.
 """
 
 from __future__ import annotations
@@ -212,12 +212,44 @@ def rrf(*rankings: list[str], k: int = RRF_K) -> list[tuple[str, float]]:
     return sorted(score.items(), key=lambda x: x[1], reverse=True)
 
 
-def search(query: str, k: int = 5, scope: str = "all", rerank: bool = True) -> dict:
+# 리랭커를 건너뛰는 범위. 규정·해설은 47청크뿐이라 하이브리드(RRF)만으로 정답 조문이 top-3에 들고,
+# 리랭커는 쉬운 말로 쓴 해설을 법령 원문보다 위로 올려 제9조를 top-3 밖으로 밀어내기도 했다 (Phase 8 측정).
+NO_RERANK_SCOPES = {"regulation"}
+
+# 스냅샷이 고정이라 같은 검색어에는 늘 같은 결과가 나온다 → 결과를 캐시해도 재현성이 깨지지 않는다.
+_CACHE: dict[tuple, dict] = {}
+_CACHE_LOCK = threading.Lock()
+_CACHE_MAX = 512
+
+
+def search(query: str, k: int = 5, scope: str = "all", rerank: bool | None = None) -> dict:
     """하이브리드 검색 (BM25 + 벡터 → RRF) → 리랭킹 → 상위 k개 청크.
 
-    반환: {"query", "expanded_query", "scope", "results": [{id, doc_id, text, metadata, score}], "timing_s"}
+    rerank=None이면 범위로 정한다 (regulation은 건너뜀, 나머지는 리랭킹).
+    반환: {"query", "expanded_query", "scope", "rerank", "results": [{id, doc_id, text, metadata, score}], "timing_s", "cached"}
     같은 문서의 청크가 여러 개 올라오면 점수가 높은 청크 하나만 남긴다 (contexts 중복 방지).
     """
+    import copy
+
+    if rerank is None:
+        rerank = scope not in NO_RERANK_SCOPES
+    key = (query.strip(), k, scope, rerank)
+    with _CACHE_LOCK:
+        hit = _CACHE.get(key)
+    if hit is not None:
+        out = copy.deepcopy(hit)
+        out["cached"] = True
+        out["timing_s"] = {"hybrid": 0.0, "total": 0.0}
+        return out
+    out = _search(query, k, scope, rerank)
+    with _CACHE_LOCK:
+        if len(_CACHE) >= _CACHE_MAX:
+            _CACHE.pop(next(iter(_CACHE)))
+        _CACHE[key] = copy.deepcopy(out)
+    return out
+
+
+def _search(query: str, k: int, scope: str, rerank: bool) -> dict:
     import time
 
     types = SCOPES.get(scope, SCOPES["all"])
@@ -249,6 +281,8 @@ def search(query: str, k: int = 5, scope: str = "all", rerank: bool = True) -> d
         "query": query,
         "expanded_query": expanded,
         "scope": scope,
+        "rerank": rerank,
         "results": results,
         "timing_s": {"hybrid": round(t_hybrid, 2), "total": round(time.time() - t0, 2)},
+        "cached": False,
     }
