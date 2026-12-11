@@ -104,7 +104,13 @@ python scripts/build_index.py
 
 # 4) 서버 실행
 uvicorn src.server:app --port 8000
+
+# 5) (선택) 시연 화면: 다른 터미널에서 실행한 뒤 브라우저에서 http://localhost:8501 을 연다
+#    (.streamlit/config.toml: 첫 실행 이메일 질문·사용 통계 전송 끔, 브라우저 자동 열기 없음)
+streamlit run app.py
 ```
+
+시연 화면(`app.py`)은 API 서버를 호출만 한다. 대화마다 `X-Thread-Id`를 붙여 멀티턴으로 이어 묻고, 사이드바의 사용자 ID로 `X-User-Id`(장기 메모리)를 보낸다. 답변마다 근거(contexts)와 처리 과정(trace)을 펼쳐 볼 수 있고, 예시 질문 버튼으로 대표 시나리오를 바로 실행한다. 서버 주소는 사이드바나 환경변수 `PENSION_API_URL`로 바꾼다.
 
 (선택) MCP 서버로 시세 도구 쓰기 — 다른 터미널에서 MCP 서버를 먼저 띄우고 `.env`에 주소를 넣은 뒤 4)를 실행한다.
 
@@ -250,6 +256,7 @@ python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장�
 | 기능 | 위치 |
 |---|---|
 | API 엔드포인트 `POST /query` | [src/server.py:49](src/server.py#L49) |
+| 시연 화면 (Streamlit) | [app.py](app.py) |
 | 응답 스키마 (패턴 1) | [src/schemas.py](src/schemas.py) |
 | 실행 흐름: 마스킹 → 입력 가드 → 에이전트 → 출력 가드 | [src/agent.py:248](src/agent.py#L248) `run`, [src/agent.py:198](src/agent.py#L198) `_run_masked` |
 | 시스템 프롬프트·도구 선택 기준표 | [src/agent.py:29](src/agent.py#L29) |

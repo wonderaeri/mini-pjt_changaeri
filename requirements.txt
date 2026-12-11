@@ -41,6 +41,9 @@ pydantic==2.14.4
 pydantic-settings==2.16.4
 python-dotenv==1.2.4
 
+# ── 시연 화면 (선택) ──
+streamlit==1.68.0  # app.py
+
 # ── 트레이스 ── [TODO: LangFuse로 바꾸면 langfuse로 교체]
 langsmith==0.16.10
 

@@ -1,0 +1,6 @@
+# streamlit run app.py 설정
+[server]
+headless = true            # 첫 실행 이메일 질문을 건너뜀. 브라우저는 자동으로 열리지 않으므로 http://localhost:8501 을 직접 연다
+
+[browser]
+gatherUsageStats = false   # Streamlit에 사용 통계를 보내지 않음
