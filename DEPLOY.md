@@ -3,6 +3,8 @@
 > 연금 내비(FastAPI + Streamlit)를 Hugging Face Spaces에 Docker로 배포하는 절차.
 > 진행 상황과 단계별 확인 결과는 [DEPLOY_TASK.md](DEPLOY_TASK.md)에 기록한다.
 
+> **현재 보류 (2026-12-11):** Hugging Face 무료 계정은 Docker Space를 만들 수 없다 (PRO 이상 필요). 5단계에서 멈췄고, 이어 가려면 PRO 가입 후 5단계부터 진행한다. 자세한 내용은 [DEPLOY_TASK.md](DEPLOY_TASK.md) "문제와 해결 기록".
+
 ## 결정 사항
 
 | 항목 | 결정 | 이유 |

@@ -3,7 +3,7 @@
 > 절차는 [DEPLOY.md](DEPLOY.md)를 따른다. 단계를 마칠 때마다 이 파일에 날짜, 결과, 확인 내용을 적는다.
 > 작업 브랜치: `deploy-hf`. main은 과제 제출본(`dfe8f3f`)으로 두고 건드리지 않는다.
 
-> 현재 상태 (2026-12-11): 4단계 진행 중: Space 설명 파일 작성 완료, GitHub 커밋·푸시 확인 대기.
+> 현재 상태 (2026-12-11): **배포 보류** (5단계에서 멈춤). 무료 계정은 Docker Space를 만들 수 없어 보류하기로 함. 1~4단계 결과는 `deploy-hf` 브랜치에 보관. 시연은 로컬 실행과 README 스크린샷으로 한다.
 
 | 단계 | 내용 | 담당 | 상태 | 완료일 |
 |---|---|---|---|---|
@@ -11,13 +11,13 @@
 | 1 | 화면 보호 (`app.py`: 비밀번호, API 주소 고정) | Claude | 완료 | 2026-12-11 |
 | 2 | 실행 스크립트 `run.sh` | Claude | 완료 | 2026-12-11 |
 | 3 | `Dockerfile`, `.dockerignore` | Claude | 완료 | 2026-12-11 |
-| 4 | Space 설명 파일 `deploy/space_README.md` + GitHub 커밋 | Claude | 진행 중 | |
-| 5 | Space 만들기, Secrets·Variables 입력, `hf auth login` | 사용자 | 대기 | |
+| 4 | Space 설명 파일 `deploy/space_README.md` + GitHub 커밋 | Claude | 완료 | 2026-12-11 |
+| 5 | Space 만들기, Secrets·Variables 입력, `hf auth login` | 사용자 | 보류 | |
 | 6 | 파일 올리기 (목록 확인 후) + 빌드 성공 확인 | Claude | 대기 | |
 | 7 | 동작 확인 (비밀번호, 질의 3건, API 비노출) | 사용자 + Claude | 대기 | |
 | 8 | README 배포 항목, 마무리 커밋 | Claude | 대기 | |
 
-상태 값: 대기 / 진행 중 / 완료 / 막힘
+상태 값: 대기 / 진행 중 / 완료 / 막힘 / 보류
 
 ---
 
@@ -66,13 +66,15 @@
 - 확인:
   - YAML 파싱 통과, `sdk=docker`·`app_port=7860`, 색 값은 HF 허용 목록(red·yellow·green·blue·indigo·purple·pink·gray) 안
   - 커밋 대상 8개 파일에 비밀값 패턴(AWS 키, HF 토큰, LangSmith 키, 이메일) 없음, `.env`는 `.gitignore`로 제외 확인
-- 커밋: (사용자 확인 대기)
+- 커밋: `686758d` (브랜치 `deploy-hf`, `origin/deploy-hf`로 푸시). 1~4단계 파일 8개. main은 `dfe8f3f` 그대로
+  - 브랜치 결정: main은 과제 제출본이라 마감 이후 커밋을 섞지 않으려고 `deploy-hf`를 새로 땄다 (두 단계 이름 `deploy/hf-spaces` 대신 한 단계 이름 선택)
 
 ### 5단계 · Space 만들기와 비밀값
 - Space 주소:
 - Secrets 입력 (값은 적지 않음): AWS_ACCESS_KEY_ID [ ], AWS_SECRET_ACCESS_KEY [ ], APP_PASSWORD [ ]
 - Variables 입력: LLM_MODEL [ ], EMBEDDING_MODEL [ ], AWS_REGION [ ]
 - `hf auth login`: [ ]
+- 사전 확인 (값은 보지 않고 비어 있는지만 확인): 로컬 `.env`의 `AWS_SESSION_TOKEN`은 비어 있음 → 장기 키라 Secrets에 세션 토큰은 넣지 않는다. `hf` CLI는 `.venv`에 있음(huggingface_hub 2.6.0), 아직 로그인 안 됨
 
 ### 6단계 · 파일 올리기
 - 올린 파일 수 / 용량:
@@ -93,3 +95,7 @@
 
 ## 문제와 해결 기록
 (진행 중 막힌 점, 바꾼 결정, 버린 방법을 적는다)
+
+- 2026-12-11 · 5단계: Space 만들기 화면의 SDK 선택에 Static 하나만 나옴. Hugging Face 문서(docs/hub/spaces-overview)에 "Gradio and Docker Spaces run on compute and require a paid plan to create: PRO for personal accounts"라고 되어 있다. 무료 계정은 정적 HTML Space만 만들 수 있고, 이 서비스(FastAPI + Streamlit + 리랭커)는 서버가 필요해 Static으로는 돌릴 수 없다. 앞서 "무료 계정으로 충분"이라고 안내한 것은 틀렸다 (최신 정책을 확인하지 않음). 배포 방법을 다시 정한다.
+  - 검토한 대안: A. HF PRO(월 약 9달러, 지금 파일 그대로) / B. Google Cloud Run(카드 등록, 설정 복잡) / C. Streamlit Community Cloud(무료지만 메모리가 작아 리랭커를 빼야 함 → 평가와 다른 시스템) / D. 보류
+  - 결정 (2026-12-11): **D. 보류.** 다시 시작할 때는 A로 PRO 가입 후 5단계부터 이어 가면 된다 (Dockerfile·run.sh·space_README는 그대로 사용). B로 가면 Dockerfile은 거의 그대로 쓰고 5~6단계를 Cloud Run 절차로 바꾼다.
