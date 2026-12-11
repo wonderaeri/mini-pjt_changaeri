@@ -18,7 +18,7 @@ from src.schemas import QueryRequest, QueryResponse
 
 log = logging.getLogger("pension_navi")
 
-app = FastAPI(title="연금 내비", description="퇴직연금 Agentic RAG 어시스턴트", version="0.1.0")
+app = FastAPI(title="내 퇴직금! 괜찮아?", description="퇴직연금 Agentic RAG 어시스턴트", version="0.1.0")
 
 
 @app.on_event("startup")
