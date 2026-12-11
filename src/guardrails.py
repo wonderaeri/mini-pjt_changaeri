@@ -159,18 +159,48 @@ def _supported(value: float, pool: set[float]) -> bool:
     return value in ALLOWED_CONSTANTS or any(abs(value - p) < 1e-9 for p in pool)
 
 
-def unsupported_numbers(answer: str, evidence: list[str]) -> list[str]:
-    """답변의 수치(%, %p, 원) 중 도구 결과·검색 문서·질문 어디에도 없는 것."""
+def _unit_group(unit: str) -> str:
+    return "won" if unit == "원" else "pct"  # %와 %p는 서로 뺄 수 있다 (17.14% − 6.84% = 10.30%p)
+
+
+def _is_difference(value: float, operands: list[float]) -> bool:
+    """value가 피연산자 두 개의 차이와 소수점 둘째 자리까지 같은지. 부호를 붙인 값과 뗀 값 모두로 본다
+    (−13.24%와 +1.63%의 차이 14.87%p, 낙폭을 부호 없이 쓴 경우)."""
+    target = round(value, 2)
+    for i, a in enumerate(operands):
+        for b in operands[i + 1:]:
+            if round(abs(a - b), 2) == target or round(abs(abs(a) - abs(b)), 2) == target:
+                return True
+    return False
+
+
+def unsupported_numbers(answer: str, evidence: list[str], derived: list[str] | None = None) -> list[str]:
+    """답변의 수치(%, %p, 원) 중 도구 결과·검색 문서·질문 어디에도 없는 것.
+
+    근거가 있는 답변 속 숫자 두 개의 차이(같은 단위군)와 같으면 LLM이 계산한 차이로 보고 허용한다.
+    피연산자를 답변 안의 근거 있는 숫자로만 좁혀, 비교한 두 값이 답변에 함께 있어야 통과한다.
+    허용한 차이는 derived에 담는다 (trace 기록용).
+    """
     pool = _context_numbers(evidence)
-    out = []
+    operands: dict[str, list[float]] = {"pct": [], "won": []}
+    candidates: list[tuple[str, float, str]] = []
     for m in ANSWER_NUM_RE.finditer(answer):
-        num = m.group(2).replace(",", "")
+        sign, num, unit = m.groups()
         try:
-            value = abs(float(num))
+            value = abs(float(num.replace(",", "")))
         except ValueError:
             continue
-        if not _supported(value, pool):
-            out.append(m.group().strip())
+        if _supported(value, pool):
+            operands[_unit_group(unit)].append(-value if sign in ("-", "−") else value)
+        else:
+            candidates.append((m.group().strip(), value, _unit_group(unit)))
+    out = []
+    for token, value, group in candidates:
+        if _is_difference(value, operands[group]):
+            if derived is not None:
+                derived.append(token)
+        else:
+            out.append(token)
     return list(dict.fromkeys(out))
 
 
@@ -207,6 +237,7 @@ class OutputCheck:
     grouping_fixed: list[str] = field(default_factory=list)
     unsupported: list[str] = field(default_factory=list)
     dropped: list[str] = field(default_factory=list)
+    derived: list[str] = field(default_factory=list)  # LLM이 계산한 차이로 허용한 수치
     disclaimer_count: int = 0
 
     def summary(self) -> str:
@@ -217,6 +248,8 @@ class OutputCheck:
             parts.append(f"쉼표 자리 고침 {self.grouping_fixed}")
         if self.unsupported:
             parts.append(f"근거 없는 수치 {self.unsupported} → 문장 {len(self.dropped)}개 삭제")
+        if self.derived:
+            parts.append(f"근거 수치의 차이로 허용 {self.derived}")
         if self.disclaimer_count != 1:
             parts.append(f"책임 고지 {self.disclaimer_count}회 → 맨 아래 1회")
         return "; ".join(parts) or "통과"
@@ -225,13 +258,14 @@ class OutputCheck:
 def check_output(answer: str, evidence: list[str], disclaimer_required: bool) -> OutputCheck:
     """규칙 기반 출력 검사·수정. evidence = 도구 결과·검색 문서·질문 텍스트.
 
-    순서: 명령·단정 표현 고침 → 쉼표 자리 바로잡기 → 근거 없는 수치가 든 문장 삭제 → 책임 고지 맨 아래 1회.
+    순서: 명령·단정 표현 고침 → 쉼표 자리 바로잡기 → 근거 없는 수치가 든 문장 삭제(근거 수치 두 개의 차이는 허용) → 책임 고지 맨 아래 1회.
     LLM을 다시 부르지 않는다 (다시 쓰게 하면 새 숫자를 만들 수 있고 지연이 늘어남).
     """
     a, directives = soften_directives(answer)
     a, grouping = fix_digit_grouping(a)
-    bad = unsupported_numbers(a, evidence)
+    derived: list[str] = []
+    bad = unsupported_numbers(a, evidence, derived)
     a, dropped = drop_unsupported(a, bad)
     a, n_disc = normalize_disclaimer(a, disclaimer_required)
     return OutputCheck(answer=a, directives=directives, grouping_fixed=grouping,
-                       unsupported=bad, dropped=dropped, disclaimer_count=n_disc)
+                       unsupported=bad, dropped=dropped, derived=derived, disclaimer_count=n_disc)

@@ -150,6 +150,28 @@ def test_unsupported_numbers():
     assert unsupported_numbers(a, evidence) == ["65%", "77.9%"]
 
 
+def test_difference_of_supported_numbers_is_allowed():
+    """답변에 함께 쓴 근거 숫자 두 개의 차이는 LLM이 계산해도 허용 (같은 단위군, 둘째 자리까지 정확)."""
+    evidence = [json.dumps({"vol_30y": 17.14, "vol_10y": 6.84, "ret_30y": -13.24, "ret_10y": 1.63,
+                            "risk_pct": 77.88, "a": 4697339, "b": 10656302})]
+    a = ("변동성 17.14% vs 6.84%로 10.30%p 높습니다. 1년 수익률 −13.24% vs +1.63%, 차이 14.87%p. "
+         "77.88%는 한도 70%보다 7.88%p 높습니다. 목표까지 10,656,302원, 한도까지 4,697,339원, 차이 5,958,963원.")
+    derived: list[str] = []
+    assert unsupported_numbers(a, evidence, derived) == []
+    assert derived == ["10.30%p", "14.87%p", "7.88%p", "5,958,963원"]
+
+
+def test_difference_rules_stay_strict():
+    evidence = [json.dumps({"vol_30y": 17.14, "vol_10y": 6.84, "amount": 4697339})]
+    # 반올림을 바꾼 차이(10.3 아님 10.31), 단위군이 다른 차이(%끼리 뺀 값을 원으로), 답변에 피연산자가 없는 차이
+    a1 = "변동성 17.14% vs 6.84%로 10.31%p 높습니다."
+    a2 = "변동성 17.14% vs 6.84%, 10.30원 차이."
+    a3 = "30년물이 10.30%p 더 큽니다."
+    assert unsupported_numbers(a1, evidence) == ["10.31%p"]
+    assert unsupported_numbers(a2, evidence) == ["10.30원"]
+    assert unsupported_numbers(a3, evidence) == ["10.30%p"]
+
+
 def test_check_output_drops_unsupported_sentence():
     evidence = [json.dumps({"risk_pct": 77.88})]
     a = "위험자산은 77.88%입니다. 예를 들어 65%를 목표로 할 수 있습니다.\n| A | 12.34% |\n| B | 77.88% |"

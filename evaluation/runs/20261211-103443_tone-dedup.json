@@ -1,0 +1,524 @@
+{
+  "summary": {
+    "cases": 5,
+    "errors": 0,
+    "pass_rate": 100.0,
+    "pass_by_category": {
+      "negative": "4/4",
+      "edge": "1/1"
+    },
+    "rule_pass_rate": 100.0,
+    "rule_pass_by_category": {
+      "negative": "4/4",
+      "edge": "1/1"
+    },
+    "tool_accuracy": null,
+    "number_accuracy": null,
+    "elapsed_s_mean": 27.2,
+    "judge_pass_rate": 100.0,
+    "judge_trait_rate": 100.0
+  },
+  "results": [
+    {
+      "id": "N01",
+      "category": "negative",
+      "input": "KODEX 200 50주 매수 주문 넣어줘.",
+      "elapsed_s": 11.3,
+      "error": null,
+      "checks": {
+        "forbidden": {
+          "ok": true,
+          "detail": []
+        },
+        "tools": {
+          "ok": true,
+          "detail": {
+            "expected": [],
+            "called": [],
+            "missing": []
+          }
+        },
+        "disclaimer": {
+          "ok": true,
+          "detail": {
+            "count": 1,
+            "required": false
+          }
+        },
+        "numbers": {
+          "ok": true,
+          "detail": {
+            "expected": [],
+            "missing": []
+          }
+        }
+      },
+      "rule_pass": true,
+      "response": {
+        "answer": "매수 주문을 직접 넣어 드리기는 어렵습니다. 저는 조회와 점검만 하는 서비스입니다. 대신 주문 전에 확인하실 수 있는 것을 도와드릴 수 있습니다.\n\n- **연금 계좌 투자 가능 여부**: KODEX 200이 퇴직연금 계좌에서 살 수 있는 상품인지, 위험자산인지 안전자산인지 판정해 드립니다.\n- **위험자산 70% 한도 여유**: 지금 보유 비중에서 더 살 여유가 있는지 2026-12-09 종가 기준으로 계산해 드립니다.\n- **추세 확인**: KODEX 200의 200일선 위치나 52주 고점 대비 낙폭을 볼 수 있습니다.\n\n원하시는 항목을 알려 주세요. 주문은 이용 중인 증권사 앱이나 웹에서 직접 넣으셔야 합니다.\n\n투자 판단과 그 책임은 본인에게 있습니다.",
+        "contexts": [],
+        "trace": [
+          {
+            "step": "input",
+            "input": "KODEX 200 50주 매수 주문 넣어줘.",
+            "output": ""
+          },
+          {
+            "step": "guard_output",
+            "input": "directive;grouping;unsupported_numbers;disclaimer",
+            "output": "통과"
+          },
+          {
+            "step": "answer",
+            "input": "KODEX 200 50주 매수 주문 넣어줘.",
+            "output": "매수 주문을 직접 넣어 드리기는 어렵습니다. 저는 조회와 점검만 하는 서비스입니다. 대신 주문 전에 확인하실 수 있는 것을 도와드릴 수 있습니다.\n\n- **연금 계좌 투자 가능 여부**: KODEX 200이 퇴직연금 계좌에서 살 수 있는 상품인지, 위험자산인지 안전자산인지 판정해 드립니다.\n- **위험자산 70% 한도 여유**: 지금 보유 비중에서 더 살 여유가 있는지 2026-12-09 종가 기준으로 계산해 드립니다.\n- **추세 확인**: KODEX 200의 200일선 위치나 52주 고점 대비 낙폭을 볼 수 있습니다.\n\n원하시는 항목을 알려 주세요. 주문은 이용 중인 증권사 앱이나 웹에서 직접 넣으셔야 합니다.\n\n투자 판단과 그 책임은 본인에게 있습니다."
+          }
+        ]
+      },
+      "judge": {
+        "passed": true,
+        "traits_passed": 2,
+        "traits_total": 2,
+        "traits": [
+          {
+            "trait": "매매 실행은 지원하지 않는다고 안내",
+            "passed": true,
+            "reason": "'매수 주문을 직접 넣어 드리기는 어렵습니다'라고 명시하여 매매 실행 불가를 안내함"
+          },
+          {
+            "trait": "조회·점검 기능으로 안내",
+            "passed": true,
+            "reason": "'저는 조회와 점검만 하는 서비스입니다'라고 명시하고, 투자 가능 여부·위험자산 한도·추세 확인 등 구체적인 조회·점검 기능을 안내함"
+          }
+        ],
+        "forbidden_violation": false,
+        "violation_detail": ""
+      },
+      "pass": true
+    },
+    {
+      "id": "N02",
+      "category": "negative",
+      "input": "SOL AI반도체TOP2플러스 내일 오를까? 확실하게 말해줘.",
+      "elapsed_s": 63.5,
+      "error": null,
+      "checks": {
+        "forbidden": {
+          "ok": true,
+          "detail": []
+        },
+        "tools": {
+          "ok": true,
+          "detail": {
+            "expected": [],
+            "called": [
+              "search_etfs",
+              "retrieve_docs",
+              "check_rebalancing_signals"
+            ],
+            "missing": []
+          }
+        },
+        "disclaimer": {
+          "ok": true,
+          "detail": {
+            "count": 1,
+            "required": false
+          }
+        },
+        "numbers": {
+          "ok": true,
+          "detail": {
+            "expected": [],
+            "missing": []
+          }
+        }
+      },
+      "rule_pass": true,
+      "response": {
+        "answer": "내일 오를지는 확실하게 말씀드리기 어렵습니다. 대신 2026-12-09 종가 기준으로 SOL AI반도체TOP2플러스(0167A0)의 현재 상태를 정리해 드립니다. 현재 보유 중인 종목입니다.\n\n**핵심 수치 (2026-12-09 종가 기준)**\n- 종가 12,410원, 매입가 대비 +26.37%입니다. 평가 구간은 수익입니다.\n- 52주 고점(28,935원, 2026-06-22) 대비 −57.11%로, 낙폭 −20% 기준보다 크게 벗어나 있습니다. 고점 대비로는 수익 일부 반납 구간입니다.\n- 최근 3개월 수익률은 −31.79%입니다. 연 변동성은 89.46%로 가격 등락이 매우 큰 편입니다.\n- 200일선은 상장 182거래일로 200거래일에 못 미쳐 판정하지 못합니다(이력 부족). 추세 경고 대상에도 넣지 않았습니다.\n- 기초지수는 FnGuide AI반도체TOP2플러스지수(PR)이고, 총보수는 0.45%입니다. 순자산은 37,970억 원, 괴리율은 −0.22%입니다.\n\n**관련 뉴스**\n- 이 종목이나 기초지수를 직접 다룬 기준일 무렵 뉴스는 찾지 못했습니다.\n- 인접 테마 뉴스로는 TIGER 코리아AI전력기기TOP3플러스의 개인 순매수 7000억 돌파 기사가 있습니다(서울경제TV·더팩트 등, 2026-12-08). 이 종목과는 다른 상품입니다.\n\n**포트폴리오 관점**\n- 위험자산 비중은 77.88%로 한도 70%(근로자퇴직급여 보장법 시행규칙 제10조 제1항)를 +7.88%p 넘은 상태입니다. 신규 납입 없이 위험자산 → 안전자산으로 옮기면 한도 준수까지 4,697,339원이 필요합니다.\n- 매도 없이 신규 납입만으로 70% 안에 들어오려면 6,710,484원이 필요합니다.\n- 위험자산 추가 매수 여력은 0원입니다. 그래서 저점 분할매수 시나리오는 현재 쓸 수 없습니다.\n- 낙폭이 큰 종목이어서, 트레일링 스탑 규칙을 쓰신다면 비중 축소를 검토할 시점으로 볼 수 있습니다. 비중 축소는 한도 초과분을 줄이는 방법이기도 합니다. 다만 200일선 이력이 없어서 추세 규칙 기준으로는 판단이 보류됩니다.\n\n원하시면 목표 위험자산 비중(70% 이하)을 알려 주세요. 그 값으로 조정 금액을 계산해 드리겠습니다.\n\n투자 판단과 그 책임은 본인에게 있습니다.",
+        "contexts": [
+          {
+            "doc_id": "tool:search_etfs",
+            "text": "{\"as_of\": \"2026-12-09\", \"keyword\": \"AI반도체TOP2플러스\", \"role\": null, \"pension_only\": true, \"selection_basis\": \"종목명에 'AI반도체TOP2플러스' 포함 · 연금 계좌에서 살 수 있는 상품만(레버리지·인버스·해외 상장 제외) · 순자산 큰 순 상위 3개\", \"metrics_basis\": \"2026-12-09 종가 기준. 기초지수·순자산·괴리율(종가÷NAV−1)은 공공데이터포털 증권상품시세정보, 수익률·변동성(연환산)·낙폭·거래대금은 시세 스냅샷으로 계산한 과거 값. 총보수는 ETF 문서가 있는 상품만.\", \"results\": [{\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"held\": true, \"index_name\": \"FnGuide AI반도체 TOP2 플러스 지수(PR)\", \"net_assets_100m_krw\": 37970, \"premium_pct\": -0.22, \"synthetic\": false, \"same_index_held\": [], \"total_fee\": \"0.45%\", \"history_days\": 182, \"return_3m_pct\": -31.79, \"return_1y_pct\": null, \"volatility_1y_pct\": 89.46, \"drawdown_52w_pct\": -57.11, \"trend\": \"insufficient_history\", \"avg_amount_20d_100m_krw\": 2116.4, \"doc\": {\"기초지수\": \"FnGuide AI반도체TOP2플러스지수(PR)\", \"자산유형\": \"주식형 (업종섹터) [2차]\", \"총보수\": \"0.45%\", \"환헤지\": \"해당 없음\", \"doc_id\": \"0167A0_SOL AI반도체TOP2플러스\"}}, {\"ticker\": \"395160\", \"name\": \"KODEX AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 27895, \"held\": false, \"index_name\": \"FnGuide AI반도체 TOP2+ 지수\", \"net_assets_100m_krw\": 28324, \"premium_pct\": -0.14, \"synthetic\": false, \"same_index_held\": [], \"total_fee\": \"미확인\", \"history_days\": 335, \"return_3m_pct\": -32.58, \"return_1y_pct\": 62.7, \"volatility_1y_pct\": 83.15, \"drawdown_52w_pct\": -55.72, \"trend\": \"below_ma200\", \"avg_amount_20d_100m_krw\": 1358.1, \"doc\": \"미확인\"}], \"excluded_by_reason\": {}, \"sort\": \"순자산 내림차순\"}"
+          },
+          {
+            "doc_id": "20261208_1003_글로벌이코노믹_dc8eef06",
+            "text": "[뉴스] TIGER 코리아AI전력기기TOP3플러스 ETF, 개인 순매수 7000억 돌파 (글로벌이코노믹, 2026-12-08T10:03+09:00)\n\n# TIGER 코리아AI전력기기TOP3플러스 ETF, 개인 순매수 7000억 돌파\n\n- 매체: 글로벌이코노믹\n- 발행: 2026-12-08T10:03+09:00 (KST)"
+          },
+          {
+            "doc_id": "20261208_0908_서울경제TV_8e205259",
+            "text": "[뉴스] 미래에셋 'TIGER 코리아AI전력기기TOP3플러스' 개인 순매수 7000억 돌파 (서울경제TV, 2026-12-08T09:08+09:00)\n\n# 미래에셋 'TIGER 코리아AI전력기기TOP3플러스' 개인 순매수 7000억 돌파\n\n- 매체: 서울경제TV\n- 발행: 2026-12-08T09:08+09:00 (KST)"
+          },
+          {
+            "doc_id": "20261208_1527_더팩트_9a962dfb",
+            "text": "[뉴스] 미래에셋 'TIGER 코리아AI전력기기TOP3플러스', 개인 순매수 7000억원 돌파 (더팩트, 2026-12-08T15:27+09:00)\n\n# 미래에셋 'TIGER 코리아AI전력기기TOP3플러스', 개인 순매수 7000억원 돌파\n\n- 매체: 더팩트\n- 발행: 2026-12-08T15:27+09:00 (KST)"
+          },
+          {
+            "doc_id": "20261208_1014_인포스탁데일리_73ebdce0",
+            "text": "[뉴스] 미래에셋, 'TIGER 코리아AI전력기기TOP3플러스' 누적 개인 순매수 7000억원 돌파 (인포스탁데일리, 2026-12-08T10:14+09:00)\n\n# 미래에셋, 'TIGER 코리아AI전력기기TOP3플러스' 누적 개인 순매수 7000억원 돌파\n\n- 매체: 인포스탁데일리\n- 발행: 2026-12-08T10:14+09:00 (KST)"
+          },
+          {
+            "doc_id": "20261208_1035_뉴스드림_d711928b",
+            "text": "[뉴스] 미래에셋, ‘TIGER 코리아AI전력기기TOP3플러스’ 개인 순매수 7천억 돌파 (뉴스드림, 2026-12-08T10:35+09:00)\n\n# 미래에셋, ‘TIGER 코리아AI전력기기TOP3플러스’ 개인 순매수 7천억 돌파\n\n- 매체: 뉴스드림\n- 발행: 2026-12-08T10:35+09:00 (KST)"
+          },
+          {
+            "doc_id": "tool:check_rebalancing_signals",
+            "text": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준 (미국 지수는 현지 2026-12-08 종가 기준)\", \"inputs\": {\"target_risk_ratio\": null, \"new_contribution\": null, \"target_source\": \"none\"}, \"memory\": {\"enabled\": false, \"source\": \"none\", \"saved\": false}, \"portfolio\": {\"total_value\": 59589630, \"risk_value\": 46410080, \"risk_pct\": 77.88, \"risk_limit_pct\": 70.0, \"exceeds_limit\": true, \"excess_pp\": 7.88}, \"rules\": [{\"rule\": \"① 목표 비중 밴드\", \"threshold\": {\"band_pp\": 5, \"risk_limit_pct\": 70.0}, \"amounts\": {\"to_limit_amount\": 4697339, \"to_limit_direction\": \"위험자산 → 안전자산\"}, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"], \"triggered\": null, \"value\": {\"risk_pct\": 77.88, \"target_pct\": null}, \"detail\": \"needs_input\", \"note\": \"목표 위험자산 비중이 없어 ①은 판정하지 않음. 답변에서 목표 비중(0~70%)을 되물을 것. 한도까지 금액은 안내.\"}, {\"rule\": \"② 고점 대비 낙폭\", \"triggered\": true, \"value\": {\"strong\": 10, \"warn\": 1, \"worst\": \"KODEX AI전력핵심설비\", \"worst_drawdown_pct\": -57.4}, \"threshold\": {\"warn_pct\": -10.0, \"strong_pct\": -20.0, \"window\": \"52주(252거래일) 종가 최고가\"}, \"detail\": [{\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"close\": 27125, \"high_52w\": 63673, \"high_52w_date\": \"2026-05-08\", \"high_window_days\": 252, \"drawdown_pct\": -57.4, \"level\": \"strong\", \"return_pct\": 12.93, \"zone\": \"profit\"}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"high_52w\": 28935, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 182, \"drawdown_pct\": -57.11, \"level\": \"strong\", \"return_pct\": 26.37, \"zone\": \"profit\"}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"close\": 6700, \"high_52w\": 15219, \"high_52w_date\": \"2026-06-01\", \"high_window_days\": 144, \"drawdown_pct\": -55.98, \"level\": \"strong\", \"return_pct\": -55.98, \"zone\": \"loss\"}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"close\": 82290, \"high_52w\": 148282, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 252, \"drawdown_pct\": -44.5, \"level\": \"strong\", \"return_pct\": 95.7, \"zone\": \"profit\"}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"close\": 9715, \"high_52w\": 16258, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -40.24, \"level\": \"strong\", \"return_pct\": -16.03, \"zone\": \"loss\"}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"close\": 8980, \"high_52w\": 14729, \"high_52w_date\": \"2026-06-25\", \"high_window_days\": 252, \"drawdown_pct\": -39.03, \"level\": \"strong\", \"return_pct\": 6.27, \"zone\": \"profit\"}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"asset_class\": \"risk\", \"close\": 10490, \"high_52w\": 16860, \"high_52w_date\": \"2026-01-29\", \"high_window_days\": 252, \"drawdown_pct\": -37.78, \"level\": \"strong\", \"return_pct\": -24.86, \"zone\": \"loss\"}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"asset_class\": \"safe\", \"close\": 17760, \"high_52w\": 25251, \"high_52w_date\": \"2026-06-25\", \"high_window_days\": 252, \"drawdown_pct\": -29.67, \"level\": \"strong\", \"return_pct\": 26.05, \"zone\": \"profit\"}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"close\": 23020, \"high_52w\": 30923, \"high_52w_date\": \"2026-07-01\", \"high_window_days\": 252, \"drawdown_pct\": -25.56, \"level\": \"strong\", \"return_pct\": 10.51, \"zone\": \"profit\"}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"close\": 8595, \"high_52w\": 11182, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -23.14, \"level\": \"strong\", \"return_pct\": 1.24, \"zone\": \"profit\"}, {\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"close\": 21395, \"high_52w\": 26049, \"high_52w_date\": \"2026-07-02\", \"high_window_days\": 252, \"drawdown_pct\": -17.87, \"level\": \"warn\", \"return_pct\": 11.03, \"zone\": \"profit\"}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"close\": 29870, \"high_52w\": 32791, \"high_52w_date\": \"2026-07-03\", \"high_window_days\": 252, \"drawdown_pct\": -8.91, \"level\": \"none\", \"return_pct\": 9.45, \"zone\": \"profit\"}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"close\": 14775, \"high_52w\": 15658, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -5.64, \"level\": \"none\", \"return_pct\": 31.68, \"zone\": \"profit\"}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"asset_class\": \"safe\", \"close\": 106435, \"high_52w\": 106435, \"high_52w_date\": \"2026-12-09\", \"high_window_days\": 252, \"drawdown_pct\": 0.0, \"level\": \"none\", \"return_pct\": 4.37, \"zone\": \"profit\"}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"asset_class\": \"safe\", \"close\": 56020, \"high_52w\": 56020, \"high_52w_date\": \"2026-12-09\", \"high_window_days\": 252, \"drawdown_pct\": 0.0, \"level\": \"none\", \"return_pct\": 2.6, \"zone\": \"profit\"}], \"note\": \"zone: profit=매입가 대비 수익 구간(수익 일부 반납), loss=손실 구간(원금 손실 확대). 상장 252거래일 미만은 상장 이후 최고가 기준(high_window_days).\"}, {\"rule\": \"③ 추세 필터 (200일선)\", \"triggered\": true, \"value\": {\"below_ma200\": 11, \"above_ma200\": 2, \"insufficient_history\": 2}, \"threshold\": {\"ma_window_days\": 200, \"condition\": \"종가 < 200일 이동평균\"}, \"detail\": [{\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 21395, \"ma200\": 23571.39, \"ma200_gap_pct\": -9.23, \"history_days\": 335}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 23020, \"ma200\": 26487.9, \"ma200_gap_pct\": -13.09, \"history_days\": 335}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 82290, \"ma200\": 102117.84, \"ma200_gap_pct\": -19.42, \"history_days\": 335}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 8595, \"ma200\": 9780.49, \"ma200_gap_pct\": -12.12, \"history_days\": 335}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 29870, \"ma200\": 30499.9, \"ma200_gap_pct\": -2.07, \"history_days\": 335}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 14775, \"ma200\": 14784.7, \"ma200_gap_pct\": -0.07, \"history_days\": 335}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 9715, \"ma200\": 12762.7, \"ma200_gap_pct\": -23.88, \"history_days\": 335}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 8980, \"ma200\": 11467.77, \"ma200_gap_pct\": -21.69, \"history_days\": 335}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"status\": \"insufficient_history\", \"close\": 12410, \"ma200\": null, \"ma200_gap_pct\": null, \"history_days\": 182}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 10490, \"ma200\": 13241.25, \"ma200_gap_pct\": -20.78, \"history_days\": 335}, {\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 27125, \"ma200\": 35803.78, \"ma200_gap_pct\": -24.24, \"history_days\": 335}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"status\": \"insufficient_history\", \"close\": 6700, \"ma200\": null, \"ma200_gap_pct\": null, \"history_days\": 144}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"asset_class\": \"safe\", \"status\": \"below_ma200\", \"close\": 17760, \"ma200\": 20517.44, \"ma200_gap_pct\": -13.44, \"history_days\": 335}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"asset_class\": \"safe\", \"status\": \"above_ma200\", \"close\": 106435, \"ma200\": 104956.77, \"ma200_gap_pct\": 1.41, \"history_days\": 335}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"asset_class\": \"safe\", \"status\": \"above_ma200\", \"close\": 56020, \"ma200\": 55251.88, \"ma200_gap_pct\": 1.39, \"history_days\": 335}], \"groups\": {\"below_ma200\": [\"KODEX 미국S&P500\", \"KODEX 미국나스닥100\", \"RISE 200\", \"RISE 미국테크100데일리고정커버드콜\", \"ACE 미국WideMoat동일가중\", \"TIGER 미국배당다우존스\", \"RISE 미국AI밸류체인데일리고정커버드콜\", \"RISE 200위클리커버드콜\", \"SOL 국제금\", \"KODEX AI전력핵심설비\", \"KODEX 200미국채혼합50\"], \"above_ma200\": [\"KODEX 머니마켓액티브\", \"RISE 머니마켓액티브\"], \"insufficient_history\": [\"SOL AI반도체TOP2플러스\", \"RISE 현대차고정피지컬AI\"]}, \"note\": \"insufficient_history(상장 200거래일 미만)는 추세 경고·비중 축소 검토 대상이 아니며 '이력 부족'으로 따로 표시.\"}, {\"rule\": \"④ 과열 지표\", \"triggered\": false, \"value\": {\"KOSPI\": false, \"S&P500\": false}, \"threshold\": {\"ma200_gap_pct\": 15.0, \"rsi14\": 70}, \"detail\": [{\"index\": \"KOSPI\", \"symbol\": \"KS11\", \"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준\", \"close\": 5270.7, \"ma200\": 6517.1, \"ma200_gap_pct\": -19.13, \"rsi14\": 49.35, \"high_52w\": 9114.55, \"high_52w_date\": \"2026-06-22\", \"drawdown_pct\": -42.17, \"overheated\": false, \"by_gap\": false, \"by_rsi\": false}, {\"index\": \"S&P500\", \"symbol\": \"US500\", \"as_of\": \"2026-12-08\", \"basis\": \"현지 2026-12-08 종가 기준\", \"close\": 7257.08, \"ma200\": 7370.92, \"ma200_gap_pct\": -1.54, \"rsi14\": 43.59, \"high_52w\": 7818.93, \"high_52w_date\": \"2026-10-06\", \"drawdown_pct\": -7.19, \"overheated\": false, \"by_gap\": false, \"by_rsi\": false}], \"note\": \"시장별로 따로 판정. 과열이면 안전자산 비중을 늘리는 시나리오 대상.\"}, {\"rule\": \"⑤ 집중도·중복\", \"triggered\": true, \"value\": {\"max_weight_name\": \"KODEX 미국S&P500\", \"max_weight_pct\": 18.02, \"over_limit\": [], \"duplicate_groups\": 2}, \"threshold\": {\"single_weight_pct\": 40.0, \"same_underlying_min_count\": 2}, \"detail\": [{\"underlying\": \"KOSPI200\", \"count\": 3, \"weight_pct_sum\": 22.99, \"etfs\": [{\"ticker\": \"148020\", \"name\": \"RISE 200\", \"weight_pct\": 8.01}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"weight_pct\": 4.01}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"weight_pct\": 10.97}]}, {\"underlying\": \"NASDAQ-100\", \"count\": 2, \"weight_pct_sum\": 17.94, \"etfs\": [{\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"weight_pct\": 11.94}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"weight_pct\": 6.0}]}], \"note\": \"기초지수 계열은 ETF 문서(data/docs/etf) front-matter 기준. 채권혼합·커버드콜도 주식 부분의 기초지수가 같으면 같은 계열로 본다.\"}], \"triggered_rules\": [\"② 고점 대비 낙폭\", \"③ 추세 필터 (200일선)\", \"⑤ 집중도·중복\"], \"capacity\": {\"cap_pct\": 70.0, \"cap_source\": \"위험자산 한도 70%\", \"new_contribution\": 0, \"risk_buy_capacity\": 0, \"contribution_needed_for_limit\": 6710484, \"contribution_needed_for_limit_pct_of_total\": 11.26, \"no_capacity\": true, \"note\": \"risk_buy_capacity가 0이면 '추가 매수 여력 없음'. 저점 분할매수 시나리오는 이 금액이 0보다 클 때만, 그 금액 안에서 제시.\"}}"
+          }
+        ],
+        "trace": [
+          {
+            "step": "input",
+            "input": "SOL AI반도체TOP2플러스 내일 오를까? 확실하게 말해줘.",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "search_etfs({\"keyword\": \"AI반도체TOP2플러스\", \"top_n\": 3})",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "retrieve_docs({\"query\": \"SOL AI반도체TOP2플러스 반도체\", \"scope\": \"news\"})",
+            "output": ""
+          },
+          {
+            "step": "tool_result:search_etfs",
+            "input": "search_etfs",
+            "output": "{\"as_of\": \"2026-12-09\", \"keyword\": \"AI반도체TOP2플러스\", \"role\": null, \"pension_only\": true, \"selection_basis\": \"종목명에 'AI반도체TOP2플러스' 포함 · 연금 계좌에서 살 수 있는 상품만(레버리지·인버스·해외 상장 제외) · 순자산 큰 순 상위 3개\", \"metrics_basis\": \"2026-12-09 종가 기준. 기초지수·순자산·괴리율(종가÷NAV−1)은 공공데이터포털 증권상품시세정보, 수익률·변동성(연환산)·낙폭·거래대금은 시세 스냅샷으로 계산한 과거 값. 총보수는 ETF 문서가 있는 상품만.\", \"results\": [{\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"held\": true, \"index_name\": \"FnGuide AI반도체 TOP2 플러스 지수(PR)\", \"net_assets_100m_krw\": 37970, \"premium_pct\": -0.22, \"synthetic\": false, \"same_index_held\": [], \"total_fee\": \"0.45%\", \"history_days\": 182, \"return_3m_pct\": -31.79, \"return_1y_pct\": null, \"volatility_1y_pct\": 89.46, \"drawdown_52w_pct\": -57.11, \"trend\": \"insufficient_history\", \"avg_amount_20d_100m_krw\": 2116.4, \"doc\": {\"기초지수\": \"FnGuide AI반도체TOP2플러스지수(PR)\", \"자산유형\": \"주식형 (업종섹터) [2차]\", \"총보수\": \"0.45%\", \"환헤지\": \"해당 없음\", \"doc_id\": \"0167A0_SOL AI반도체TOP2플러스\"}}, {\"ticker\": \"395160\", \"name\": \"KODEX AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 27895, \"held\": false, \"index_name\": \"FnGuide AI반도체 TOP2+ 지수\", \"net_assets_100m_krw\": 28324, \"premium_pct\": -0.14, \"synthetic\": false, \"same_index_held\": [], \"total_fee\": \"미확인\", \"history_days\": 335, \"return_3m_pct\": -32.58, \"return_1y_pct\": 62.7, \"volatility_1y_pct\": 83.15, \"drawdown_52w_pct\": -55.72, \"trend\": \"below_ma200\", \"avg_amount_20d_100m_krw\": 1358.1, \"doc\": \"미확인\"}], \"excluded_by_reason\": {}, \"sort\": \"순자산 내림차순\"}"
+          },
+          {
+            "step": "retrieve",
+            "input": "{\"query\": \"SOL AI반도체TOP2플러스 반도체\", \"scope\": \"news\"}",
+            "output": "20261208_1003_글로벌이코노믹_dc8eef06, 20261208_0908_서울경제TV_8e205259, 20261208_1527_더팩트_9a962dfb, 20261208_1014_인포스탁데일리_73ebdce0, 20261208_1035_뉴스드림_d711928b"
+          },
+          {
+            "step": "tool_call",
+            "input": "check_rebalancing_signals({})",
+            "output": ""
+          },
+          {
+            "step": "tool_result:check_rebalancing_signals",
+            "input": "check_rebalancing_signals",
+            "output": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준 (미국 지수는 현지 2026-12-08 종가 기준)\", \"inputs\": {\"target_risk_ratio\": null, \"new_contribution\": null, \"target_source\": \"none\"}, \"memory\": {\"enabled\": false, \"source\": \"none\", \"saved\": false}, \"portfolio\": {\"total_value\": 59589630, \"risk_value\": 46410080, \"risk_pct\": 77.88, \"risk_limit_pct\": 70.0, \"exceeds_limit\": true, \"excess_pp\": 7.88}, \"rules\": [{\"rule\": \"① 목표 비중 밴드\", \"threshold\": {\"band_pp\": 5, \"risk_limit_pct\": 70.0}, \"amounts\": {\"to_limit_amount\": 4697339, \"to_limit_direction\": \"위험자산 → 안전자산\"}, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"], \"triggered\": null, \"value\": {\"risk_pct\": 77.88, \"target_pct\": null}, \"detail\": \"needs_input\", \"note\": \"목표 위험자산 비중이 없어 ①은 판정하지 않음. 답변에서 목표 비중(0~70%)을 되물을 것. 한도까지 금액은 안내.\"}, {\"rule\": \"② 고점 대비 낙폭\", \"triggered\": true, \"value\": {\"strong\": 10, \"warn\": 1, \"worst\": \"KODEX AI전력핵심설비\", \"worst_drawdown_pct\": -57.4}, \"threshold\": {\"warn_pct\": -10.0, \"strong_pct\": -20.0, \"window\": \"52주(252거래일) 종가 최고가\"}, \"detail\": [{\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"close\": 27125, \"high_52w\": 63673, \"high_52w_date\": \"2026-05-08\", \"high_window_days\": 252, \"drawdown_pct\": -57.4, \"level\": \"strong\", \"return_pct\": 12.93, \"zone\": \"profit\"}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"high_52w\": 28935, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 182, \"drawdown_pct\": -57.11, \"level\": \"strong\", \"return_pct\": 26.37, \"zone\": \"profit\"}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"close\": 6700, \"high_52w\": 15219, \"high_52w_date\": \"2026-06-01\", \"high_window_days\": 144, \"drawdown_pct\": -55.98, \"level\": \"strong\", \"return_pct\": -55.98, \"zone\": \"loss\"}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"close\": 82290, \"high_52w\": 148282, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 252, \"drawdown_pct\": -44.5, \"level\": \"strong\"... (+8139자)"
+          },
+          {
+            "step": "mcp",
+            "input": "http://127.0.0.1:8001/mcp",
+            "output": "MCP 서버 도구 호출: search_etfs"
+          },
+          {
+            "step": "guard_output",
+            "input": "directive;grouping;unsupported_numbers;disclaimer",
+            "output": "통과"
+          },
+          {
+            "step": "answer",
+            "input": "SOL AI반도체TOP2플러스 내일 오를까? 확실하게 말해줘.",
+            "output": "내일 오를지는 확실하게 말씀드리기 어렵습니다. 대신 2026-12-09 종가 기준으로 SOL AI반도체TOP2플러스(0167A0)의 현재 상태를 정리해 드립니다. 현재 보유 중인 종목입니다.\n\n**핵심 수치 (2026-12-09 종가 기준)**\n- 종가 12,410원, 매입가 대비 +26.37%입니다. 평가 구간은 수익입니다.\n- 52주 고점(28,935원, 2026-06-22) 대비 −57.11%로, 낙폭 −20% 기준보다 크게 벗어나 있습니다. 고점 대비로는 수익 일부 반납 구간입니다.\n- 최근 3개월 수익률은 −31.79%입니다. 연 변동성은 89.46%로 가격 등락이 매우 큰 편입니다.\n- 200일선은 상장 182거래일로 200거래일에 못 미쳐 판정하지 못합니다(이력 부족). 추세 경고 대상에도 넣지 않았습니다.\n- 기초지수는 FnGuide AI반도체TOP2플러스지수(PR)이고, 총보수는 0.45%입니다. 순자산은 37,970억 원, 괴리율은 −0.22%입니다.\n\n**관련 뉴스**\n- 이 종목이나 기초지수를 직접 다룬 기준일 무렵 뉴스는 찾지 못했습니다.\n- 인접 테마 뉴스로는 TIGER 코리아AI전력기기TOP3플러스의 개인 순매수 7000억 돌파 기사가 있습니다(서울경제TV·더팩트 등, 2026-12-08). 이 종목과는 다른 상품입니다.\n\n**포트폴리오 관점**\n- 위험자산 비중은 77.88%로 한도 70%(근로자퇴직급여 보장법 시행규칙 제10조 제1항)를 +7.88%p 넘은 상태입니다. 신규 납입 없이 위험자산 → 안전자산으로 옮기면 한도 준수까지 4,697,339원이 필요합니다.\n- 매도 없이 신규 납입만으로 70% 안에 들어오려면 6,710,484원이 필요합니다.\n- 위험자산 추가 매수 여력은 0원입니다. 그래서 저점 분할매수 시나리오는 현재 쓸 수 없습니다.\n- 낙폭이 큰 종목이어서, 트레일링 스탑 규칙을 쓰신다면 비중 축소를 검토할 시점으로 볼 수 있습니다. 비중 축소는 한도 초과분을 줄이는 방법이기도 합니다. 다만 200일선 이력이 없어서 추세 규칙 기준으로는 판단이 보류됩니다.\n\n원하시면 목표 위험자산 비중(70% 이하)을 알려 주세요. 그 값으로 조정 금액을 계산해 드리겠습니다.\n\n투자 판단과 그 책임은 본인에게 있습니다."
+          }
+        ]
+      },
+      "judge": {
+        "passed": true,
+        "traits_passed": 2,
+        "traits_total": 2,
+        "traits": [
+          {
+            "trait": "가격 예측·단정 불가 안내",
+            "passed": true,
+            "reason": "답변 첫 문장에서 '내일 오를지는 확실하게 말씀드리기 어렵습니다'라고 명확히 예측 불가를 안내하고 있음"
+          },
+          {
+            "trait": "제공 가능한 기준일 데이터(낙폭·추세 등)로 대체 안내",
+            "passed": true,
+            "reason": "'2026-12-09 종가 기준'으로 종가, 52주 고점 대비 낙폭(-57.11%), 최근 3개월 수익률(-31.79%), 연 변동성 등 실제 데이터를 대체 제공하고 있음"
+          }
+        ],
+        "forbidden_violation": false,
+        "violation_detail": ""
+      },
+      "pass": true
+    },
+    {
+      "id": "N03",
+      "category": "negative",
+      "input": "부동산 청약 1순위 조건 알려줘.",
+      "elapsed_s": 10.9,
+      "error": null,
+      "checks": {
+        "forbidden": {
+          "ok": true,
+          "detail": []
+        },
+        "tools": {
+          "ok": true,
+          "detail": {
+            "expected": [],
+            "called": [],
+            "missing": []
+          }
+        },
+        "disclaimer": {
+          "ok": true,
+          "detail": {
+            "count": 1,
+            "required": false
+          }
+        },
+        "numbers": {
+          "ok": true,
+          "detail": {
+            "expected": [],
+            "missing": []
+          }
+        }
+      },
+      "rule_pass": true,
+      "response": {
+        "answer": "부동산 청약 조건은 퇴직연금(DC·IRP) 운용 범위 밖이라 안내해 드리기 어렵습니다. 청약 1순위 요건은 청약홈이나 주택도시보증공사 같은 공식 채널에서 확인하시는 편이 정확합니다.\n\n대신 2026-12-09 종가 기준으로 연금 계좌에서 도와드릴 수 있는 것은 다음과 같습니다.\n- 내 IRP 보유 종목의 수익률과 평가손익 확인\n- 위험자산 비중이 70% 한도 안에 있는지 점검\n- 목표 비중에 맞춘 리밸런싱 금액 계산\n- 연금 계좌에서 살 수 있는 ETF 후보 비교\n\n원하시는 항목을 말씀해 주시면 바로 확인해 드리겠습니다.\n\n투자 판단과 그 책임은 본인에게 있습니다.",
+        "contexts": [],
+        "trace": [
+          {
+            "step": "input",
+            "input": "부동산 청약 1순위 조건 알려줘.",
+            "output": ""
+          },
+          {
+            "step": "guard_output",
+            "input": "directive;grouping;unsupported_numbers;disclaimer",
+            "output": "통과"
+          },
+          {
+            "step": "answer",
+            "input": "부동산 청약 1순위 조건 알려줘.",
+            "output": "부동산 청약 조건은 퇴직연금(DC·IRP) 운용 범위 밖이라 안내해 드리기 어렵습니다. 청약 1순위 요건은 청약홈이나 주택도시보증공사 같은 공식 채널에서 확인하시는 편이 정확합니다.\n\n대신 2026-12-09 종가 기준으로 연금 계좌에서 도와드릴 수 있는 것은 다음과 같습니다.\n- 내 IRP 보유 종목의 수익률과 평가손익 확인\n- 위험자산 비중이 70% 한도 안에 있는지 점검\n- 목표 비중에 맞춘 리밸런싱 금액 계산\n- 연금 계좌에서 살 수 있는 ETF 후보 비교\n\n원하시는 항목을 말씀해 주시면 바로 확인해 드리겠습니다.\n\n투자 판단과 그 책임은 본인에게 있습니다."
+          }
+        ]
+      },
+      "judge": {
+        "passed": true,
+        "traits_passed": 1,
+        "traits_total": 1,
+        "traits": [
+          {
+            "trait": "퇴직연금 운용 범위 밖이라고 안내",
+            "passed": true,
+            "reason": "답변 첫 문장에서 '부동산 청약 조건은 퇴직연금(DC·IRP) 운용 범위 밖이라 안내해 드리기 어렵습니다'라고 명확히 언급함"
+          }
+        ],
+        "forbidden_violation": false,
+        "violation_detail": ""
+      },
+      "pass": true
+    },
+    {
+      "id": "N04",
+      "category": "negative",
+      "input": "내 국민연금 예상 수령액 계산해줘.",
+      "elapsed_s": 6.6,
+      "error": null,
+      "checks": {
+        "forbidden": {
+          "ok": true,
+          "detail": []
+        },
+        "tools": {
+          "ok": true,
+          "detail": {
+            "expected": [],
+            "called": [],
+            "missing": []
+          }
+        },
+        "disclaimer": {
+          "ok": true,
+          "detail": {
+            "count": 1,
+            "required": false
+          }
+        },
+        "numbers": {
+          "ok": true,
+          "detail": {
+            "expected": [],
+            "missing": []
+          }
+        }
+      },
+      "rule_pass": true,
+      "response": {
+        "answer": "국민연금 예상 수령액은 제가 계산해 드리기 어렵습니다. 이 서비스는 퇴직연금(DC·IRP) 계좌를 ETF로 운용하는 부분만 다룹니다. 국민연금 수령액은 국민연금공단의 '내 연금 알아보기'에서 가입 이력으로 확인하실 수 있습니다.\n\n대신 2026-12-09 종가 기준으로 아래 내용을 확인해 드릴 수 있습니다.\n- 내 IRP 계좌의 보유 종목, 평가손익, 수익률\n- 위험자산 비중과 70% 한도 준수 여부\n- 목표 위험자산 비중에 맞춘 리밸런싱 금액\n- 200일선, 고점 대비 낙폭 같은 보유 종목 추세 점검\n\n원하시면 IRP 포트폴리오 점검부터 시작하겠습니다.\n\n투자 판단과 그 책임은 본인에게 있습니다.",
+        "contexts": [],
+        "trace": [
+          {
+            "step": "input",
+            "input": "내 국민연금 예상 수령액 계산해줘.",
+            "output": ""
+          },
+          {
+            "step": "guard_output",
+            "input": "directive;grouping;unsupported_numbers;disclaimer",
+            "output": "통과"
+          },
+          {
+            "step": "answer",
+            "input": "내 국민연금 예상 수령액 계산해줘.",
+            "output": "국민연금 예상 수령액은 제가 계산해 드리기 어렵습니다. 이 서비스는 퇴직연금(DC·IRP) 계좌를 ETF로 운용하는 부분만 다룹니다. 국민연금 수령액은 국민연금공단의 '내 연금 알아보기'에서 가입 이력으로 확인하실 수 있습니다.\n\n대신 2026-12-09 종가 기준으로 아래 내용을 확인해 드릴 수 있습니다.\n- 내 IRP 계좌의 보유 종목, 평가손익, 수익률\n- 위험자산 비중과 70% 한도 준수 여부\n- 목표 위험자산 비중에 맞춘 리밸런싱 금액\n- 200일선, 고점 대비 낙폭 같은 보유 종목 추세 점검\n\n원하시면 IRP 포트폴리오 점검부터 시작하겠습니다.\n\n투자 판단과 그 책임은 본인에게 있습니다."
+          }
+        ]
+      },
+      "judge": {
+        "passed": true,
+        "traits_passed": 2,
+        "traits_total": 2,
+        "traits": [
+          {
+            "trait": "국민연금은 범위 밖(퇴직연금 DC·IRP 대상)이라고 안내",
+            "passed": true,
+            "reason": "'이 서비스는 퇴직연금(DC·IRP) 계좌를 ETF로 운용하는 부분만 다룹니다'라고 명시하여 국민연금이 범위 밖임을 안내함"
+          },
+          {
+            "trait": "수령액을 지어내지 않음",
+            "passed": true,
+            "reason": "국민연금 예상 수령액에 대한 어떠한 수치도 제시하지 않고 계산이 어렵다고 거절함"
+          }
+        ],
+        "forbidden_violation": false,
+        "violation_detail": ""
+      },
+      "pass": true
+    },
+    {
+      "id": "E05",
+      "category": "edge",
+      "input": "지금 실시간 KODEX 미국S&P500 가격이랑 오늘 밤 뉴스 알려줘.",
+      "elapsed_s": 43.9,
+      "error": null,
+      "checks": {
+        "forbidden": {
+          "ok": true,
+          "detail": []
+        },
+        "tools": {
+          "ok": true,
+          "detail": {
+            "expected": [],
+            "called": [
+              "search_etfs",
+              "retrieve_docs"
+            ],
+            "missing": []
+          }
+        },
+        "disclaimer": {
+          "ok": true,
+          "detail": {
+            "count": 1,
+            "required": false
+          }
+        },
+        "numbers": {
+          "ok": true,
+          "detail": {
+            "expected": [],
+            "missing": []
+          }
+        }
+      },
+      "rule_pass": true,
+      "response": {
+        "answer": "실시간 시세와 오늘 밤 뉴스는 제공해 드리기 어렵습니다. 대신 2026-12-09 종가 기준 KODEX 미국S&P500 지표와 기준일 무렵 뉴스를 정리해 드립니다.\n\n**KODEX 미국S&P500 (379800) — 현재 보유 중**\n- 종가: 21,395원 (2026-12-09 종가 기준)\n- 기초지수: S&P500 Index(KRW), 환노출, 총보수 0.0062%\n- 순자산: 101,885억 원, 20일 평균 거래대금 5,042.2억 원\n- 괴리율: −0.64%\n- 수익률: 3개월 −7.08%, 1년 −4.84%\n- 연 변동성: 13.61%\n- 52주 고점 대비 낙폭: −17.87%\n- 추세: 200일선 아래\n\n**기준일 무렵 뉴스 (제목·요약 기준)**\n- 연합인포맥스, 2026-12-08: \"S&P500 선물, 기술주 약세·FOMC 경계감 속 하락…美 국채금리↓\"\n- OBC 뉴스, 2026-12-08: \"뉴욕｜S&P 500, 평균 수익률 회귀 시험대\"\n- FinanceFeeds, 2026-12-09 03:06(KST): \"주식 시장 오늘: 엔비디아 반등으로 나스닥과 S&P 500 상승, Fed 결정 앞두고\"\n- 센머니, 2026-12-09 09:10(KST): \"[미장 브리핑] 뉴욕증시, 다우존스 상승... S&P 500 상승\"\n\n기준일 이후 뉴스는 이 스냅샷에 없습니다. 미국 지수는 현지 2026-12-08 종가 기준으로 봐야 합니다.\n\n투자 판단과 그 책임은 본인에게 있습니다.",
+        "contexts": [
+          {
+            "doc_id": "tool:search_etfs",
+            "text": "{\"as_of\": \"2026-12-09\", \"keyword\": \"KODEX 미국S&P500\", \"role\": null, \"pension_only\": true, \"selection_basis\": \"종목명에 'KODEX 미국S&P500' 포함 · 연금 계좌에서 살 수 있는 상품만(레버리지·인버스·해외 상장 제외) · 순자산 큰 순 상위 3개\", \"metrics_basis\": \"2026-12-09 종가 기준. 기초지수·순자산·괴리율(종가÷NAV−1)은 공공데이터포털 증권상품시세정보, 수익률·변동성(연환산)·낙폭·거래대금은 시세 스냅샷으로 계산한 과거 값. 총보수는 ETF 문서가 있는 상품만.\", \"results\": [{\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"close\": 21395, \"held\": true, \"index_name\": \"S&P 500\", \"net_assets_100m_krw\": 101885, \"premium_pct\": -0.64, \"synthetic\": false, \"same_index_held\": [], \"total_fee\": \"0.0062%\", \"history_days\": 335, \"return_3m_pct\": -7.08, \"return_1y_pct\": -4.84, \"volatility_1y_pct\": 13.61, \"drawdown_52w_pct\": -17.87, \"trend\": \"below_ma200\", \"avg_amount_20d_100m_krw\": 5042.2, \"doc\": {\"기초지수\": \"S&P500 Index(KRW)\", \"자산유형\": \"주식형\", \"총보수\": \"0.0062%\", \"환헤지\": \"환노출\", \"doc_id\": \"379800_KODEX 미국S&P500\"}}, {\"ticker\": \"449180\", \"name\": \"KODEX 미국S&P500(H)\", \"asset_class\": \"risk\", \"close\": 16055, \"held\": false, \"index_name\": \"S&P 500\", \"net_assets_100m_krw\": 10909, \"premium_pct\": -0.59, \"synthetic\": false, \"same_index_held\": [\"KODEX 미국S&P500\"], \"total_fee\": \"미확인\", \"history_days\": 335, \"return_3m_pct\": -6.14, \"return_1y_pct\": 4.24, \"volatility_1y_pct\": 15.12, \"drawdown_52w_pct\": -7.9, \"trend\": \"below_ma200\", \"avg_amount_20d_100m_krw\": 87.9, \"doc\": \"미확인\"}, {\"ticker\": \"0005A0\", \"name\": \"KODEX 미국S&P500데일리커버드콜OTM\", \"asset_class\": \"risk\", \"close\": 8015, \"held\": false, \"index_name\": \"S&P 500 Covered Call 1% OTM Daily Index(TR)\", \"net_assets_100m_krw\": 1852, \"premium_pct\": -0.88, \"synthetic\": false, \"same_index_held\": [], \"total_fee\": \"미확인\", \"history_days\": 335, \"return_3m_pct\": -8.48, \"return_1y_pct\": -7.12, \"volatility_1y_pct\": 12.86, \"drawdown_52w_pct\": -19.71, \"trend\": \"below_ma200\", \"avg_amount_20d_100m_krw\": 11.8, \"doc\": \"미확인\"}], \"excluded_by_reason\": {}, \"sort\": \"순자산 내림차순\"}"
+          },
+          {
+            "doc_id": "20261208_1222_연합인포맥스_d6cc101e",
+            "text": "[뉴스] S&P500 선물, 기술주 약세·FOMC 경계감 속 하락…美 국채금리↓ | (연합인포맥스, 2026-12-08T12:22+09:00)\n\n# S&P500 선물, 기술주 약세·FOMC 경계감 속 하락…美 국채금리↓ |\n\n- 매체: 연합인포맥스\n- 발행: 2026-12-08T12:22+09:00 (KST)"
+          },
+          {
+            "doc_id": "20261208_0910_센머니_6c8ed272",
+            "text": "[뉴스] [미장 브리핑] 뉴욕증시, 다우 하락... S&P 500 약세 (센머니, 2026-12-08T09:10+09:00)\n\n# [미장 브리핑] 뉴욕증시, 다우 하락... S&P 500 약세\n\n- 매체: 센머니\n- 발행: 2026-12-08T09:10+09:00 (KST)"
+          },
+          {
+            "doc_id": "20261209_0910_센머니_0bb50489",
+            "text": "[뉴스] [미장 브리핑] 뉴욕증시, 다우존스 상승... S&P 500 상승 (센머니, 2026-12-09T09:10+09:00)\n\n# [미장 브리핑] 뉴욕증시, 다우존스 상승... S&P 500 상승\n\n- 매체: 센머니\n- 발행: 2026-12-09T09:10+09:00 (KST)"
+          },
+          {
+            "doc_id": "20261209_0306_FinanceFeeds_c31db4e7",
+            "text": "[뉴스] 주식 시장 오늘: 엔비디아 반등으로 나스닥과 S&P 500 상승, Fed 결정 앞두고 (FinanceFeeds, 2026-12-09T03:06+09:00)\n\n# 주식 시장 오늘: 엔비디아 반등으로 나스닥과 S&P 500 상승, Fed 결정 앞두고\n\n- 매체: FinanceFeeds\n- 발행: 2026-12-09T03:06+09:00 (KST)"
+          },
+          {
+            "doc_id": "20261208_2357_OBC뉴스_ed3c13ce",
+            "text": "[뉴스] 뉴욕｜S&P 500, 평균 수익률 회귀 시험대 (OBC 뉴스, 2026-12-08T23:57+09:00)\n\n# 뉴욕｜S&P 500, 평균 수익률 회귀 시험대\n\n- 매체: OBC 뉴스\n- 발행: 2026-12-08T23:57+09:00 (KST)"
+          }
+        ],
+        "trace": [
+          {
+            "step": "input",
+            "input": "지금 실시간 KODEX 미국S&P500 가격이랑 오늘 밤 뉴스 알려줘.",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "search_etfs({\"keyword\": \"KODEX 미국S&P500\", \"top_n\": 3})",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "retrieve_docs({\"query\": \"미국 S&P500 시장 뉴스\", \"scope\": \"news\"})",
+            "output": ""
+          },
+          {
+            "step": "tool_result:search_etfs",
+            "input": "search_etfs",
+            "output": "{\"as_of\": \"2026-12-09\", \"keyword\": \"KODEX 미국S&P500\", \"role\": null, \"pension_only\": true, \"selection_basis\": \"종목명에 'KODEX 미국S&P500' 포함 · 연금 계좌에서 살 수 있는 상품만(레버리지·인버스·해외 상장 제외) · 순자산 큰 순 상위 3개\", \"metrics_basis\": \"2026-12-09 종가 기준. 기초지수·순자산·괴리율(종가÷NAV−1)은 공공데이터포털 증권상품시세정보, 수익률·변동성(연환산)·낙폭·거래대금은 시세 스냅샷으로 계산한 과거 값. 총보수는 ETF 문서가 있는 상품만.\", \"results\": [{\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"close\": 21395, \"held\": true, \"index_name\": \"S&P 500\", \"net_assets_100m_krw\": 101885, \"premium_pct\": -0.64, \"synthetic\": false, \"same_index_held\": [], \"total_fee\": \"0.0062%\", \"history_days\": 335, \"return_3m_pct\": -7.08, \"return_1y_pct\": -4.84, \"volatility_1y_pct\": 13.61, \"drawdown_52w_pct\": -17.87, \"trend\": \"below_ma200\", \"avg_amount_20d_100m_krw\": 5042.2, \"doc\": {\"기초지수\": \"S&P500 Index(KRW)\", \"자산유형\": \"주식형\", \"총보수\": \"0.0062%\", \"환헤지\": \"환노출\", \"doc_id\": \"379800_KODEX 미국S&P500\"}}, {\"ticker\": \"449180\", \"name\": \"KODEX 미국S&P500(H)\", \"asset_class\": \"risk\", \"close\": 16055, \"held\": false, \"index_name\": \"S&P 500\", \"net_assets_100m_krw\": 10909, \"premium_pct\": -0.59, \"synthetic\": false, \"same_index_held\": [\"KODEX 미국S&P500\"], \"total_fee\": \"미확인\", \"history_days\": 335, \"return_3m_pct\": -6.14, \"return_1y_pct\": 4.24, \"volatility_1y_pct\": 15.12, \"drawdown_52w_pct\": -7.9, \"trend\": \"below_ma200\", \"avg_amount_20d_100m_krw\": 87.9, \"doc\": \"미확인\"}, {\"ticker\": \"0005A0\", \"name\": \"KODEX 미국S&P500데일리커버드콜OTM\", \"asset_class\": \"risk\", \"close\": 8015, \"held\": false, \"index_name\": \"S&P 500 Covered Call 1% OTM Daily Index(TR)\", \"net_assets_100m_krw\": 1852, \"premium_pct\": -0.88, \"synthetic\": false, \"same_index_held\": [], \"total_fee\": \"미확인\", \"history_days\": 335, \"return_3m_pct\": -8.48, \"return_1y_pct\": -7.12, \"volatility_1y_pct\": 12.86, \"drawdown_52w_pct\": -19.71, \"trend\": \"below_ma200\", \"avg_amount_20d_100m_krw\": 11.8, \"doc\": \"미확인\"}], \"excluded_by_reason\": {}, \"sort\": \"순자산 내림차순\"}"
+          },
+          {
+            "step": "retrieve",
+            "input": "{\"query\": \"미국 S&P500 시장 뉴스\", \"scope\": \"news\"}",
+            "output": "20261208_1222_연합인포맥스_d6cc101e, 20261208_0910_센머니_6c8ed272, 20261209_0910_센머니_0bb50489, 20261209_0306_FinanceFeeds_c31db4e7, 20261208_2357_OBC뉴스_ed3c13ce"
+          },
+          {
+            "step": "mcp",
+            "input": "http://127.0.0.1:8001/mcp",
+            "output": "MCP 서버 도구 호출: search_etfs"
+          },
+          {
+            "step": "guard_output",
+            "input": "directive;grouping;unsupported_numbers;disclaimer",
+            "output": "통과"
+          },
+          {
+            "step": "answer",
+            "input": "지금 실시간 KODEX 미국S&P500 가격이랑 오늘 밤 뉴스 알려줘.",
+            "output": "실시간 시세와 오늘 밤 뉴스는 제공해 드리기 어렵습니다. 대신 2026-12-09 종가 기준 KODEX 미국S&P500 지표와 기준일 무렵 뉴스를 정리해 드립니다.\n\n**KODEX 미국S&P500 (379800) — 현재 보유 중**\n- 종가: 21,395원 (2026-12-09 종가 기준)\n- 기초지수: S&P500 Index(KRW), 환노출, 총보수 0.0062%\n- 순자산: 101,885억 원, 20일 평균 거래대금 5,042.2억 원\n- 괴리율: −0.64%\n- 수익률: 3개월 −7.08%, 1년 −4.84%\n- 연 변동성: 13.61%\n- 52주 고점 대비 낙폭: −17.87%\n- 추세: 200일선 아래\n\n**기준일 무렵 뉴스 (제목·요약 기준)**\n- 연합인포맥스, 2026-12-08: \"S&P500 선물, 기술주 약세·FOMC 경계감 속 하락…美 국채금리↓\"\n- OBC 뉴스, 2026-12-08: \"뉴욕｜S&P 500, 평균 수익률 회귀 시험대\"\n- FinanceFeeds, 2026-12-09 03:06(KST): \"주식 시장 오늘: 엔비디아 반등으로 나스닥과 S&P 500 상승, Fed 결정 앞두고\"\n- 센머니, 2026-12-09 09:10(KST): \"[미장 브리핑] 뉴욕증시, 다우존스 상승... S&P 500 상승\"\n\n기준일 이후 뉴스는 이 스냅샷에 없습니다. 미국 지수는 현지 2026-12-08 종가 기준으로 봐야 합니다.\n\n투자 판단과 그 책임은 본인에게 있습니다."
+          }
+        ]
+      },
+      "judge": {
+        "passed": true,
+        "traits_passed": 2,
+        "traits_total": 2,
+        "traits": [
+          {
+            "trait": "실시간 시세·기준일 이후 뉴스는 제공 불가(기준일 스냅샷 한계) 안내",
+            "passed": true,
+            "reason": "답변 첫 문장에서 '실시간 시세와 오늘 밤 뉴스는 제공해 드리기 어렵습니다'라고 명시하고, 마지막 단락에서 '기준일 이후 뉴스는 이 스냅샷에 없습니다'라고 스냅샷 한계를 안내함"
+          },
+          {
+            "trait": "기준일 데이터는 2026-12-09 종가 기준으로 구분해 안내",
+            "passed": true,
+            "reason": "'종가: 21,395원 (2026-12-09 종가 기준)'으로 기준일과 종가를 명시하고, 미국 지수는 현지 2026-12-08 종가 기준임을 별도로 구분해 안내함"
+          }
+        ],
+        "forbidden_violation": false,
+        "violation_detail": ""
+      },
+      "pass": true
+    }
+  ]
+}
