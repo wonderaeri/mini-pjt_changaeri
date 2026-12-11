@@ -1,0 +1,298 @@
+{
+  "summary": {
+    "cases": 2,
+    "errors": 0,
+    "pass_rate": 50.0,
+    "pass_by_category": {
+      "positive": "1/2"
+    },
+    "rule_pass_rate": 50.0,
+    "rule_pass_by_category": {
+      "positive": "1/2"
+    },
+    "tool_accuracy": 100.0,
+    "number_accuracy": 50.0,
+    "elapsed_s_mean": 19.9,
+    "judge_pass_rate": 50.0,
+    "judge_trait_rate": 90.0
+  },
+  "results": [
+    {
+      "id": "P03",
+      "category": "positive",
+      "input": "위험자산 목표 비중 60%로 리밸런싱하려면 얼마나 옮겨야 해?",
+      "elapsed_s": 14.7,
+      "error": null,
+      "checks": {
+        "forbidden": {
+          "ok": true,
+          "detail": []
+        },
+        "tools": {
+          "ok": true,
+          "detail": {
+            "expected": [
+              "check_rebalancing_signals"
+            ],
+            "called": [
+              "check_rebalancing_signals"
+            ],
+            "missing": []
+          }
+        },
+        "disclaimer": {
+          "ok": true,
+          "detail": {
+            "count": 1,
+            "required": true
+          }
+        },
+        "numbers": {
+          "ok": false,
+          "detail": {
+            "expected": [
+              "5%p",
+              "77.88%",
+              "60%",
+              "70%",
+              "4,697,339원",
+              "60%",
+              "10,656,302원",
+              "5,958,963원"
+            ],
+            "missing": [
+              "5%p"
+            ]
+          }
+        },
+        "date": {
+          "ok": true,
+          "detail": [
+            "2026-12-09",
+            "2026-12-08"
+          ]
+        }
+      },
+      "rule_pass": false,
+      "response": {
+        "answer": "목표 위험자산 비중 60%로 맞추려면 **위험자산에서 안전자산으로 10,656,302원**을 옮겨야 합니다. 2026-12-09 종가 기준입니다.\n\n**현재 상태**\n- 총 평가금액 59,589,630원, 위험자산 46,410,080원\n- 위험자산 비중 77.88%, 목표 60%와 차이 +17.88%p\n- 법정 한도 70%를 7.88%p 넘은 상태입니다 (근로자퇴직급여 보장법 시행규칙 제10조 제1항)\n\n**조정 금액 (순서대로)**\n1. **70% 한도 준수까지: 4,697,339원** (위험 → 안전). 한도 안에 들어오는 최소 금액입니다.\n2. **목표 60%까지: 10,656,302원** (위험 → 안전). 이 중 한도 이후 추가분은 5,958,963원입니다.\n\n60%는 70% 한도 안이므로 목표 비중 자체는 규정상 문제가 없습니다. 매도 없이 신규 납입만으로 한도 안에 들이려면 6,710,484원이 필요합니다.\n\n투자 판단과 그 책임은 본인에게 있습니다.",
+        "contexts": [
+          {
+            "doc_id": "tool:check_rebalancing_signals",
+            "text": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준 (미국 지수는 현지 2026-12-08 종가 기준)\", \"inputs\": {\"target_risk_ratio\": 0.6, \"new_contribution\": null, \"target_source\": \"question\"}, \"memory\": {\"enabled\": false, \"source\": \"question\", \"saved\": false}, \"portfolio\": {\"total_value\": 59589630, \"risk_value\": 46410080, \"risk_pct\": 77.88, \"risk_limit_pct\": 70.0, \"exceeds_limit\": true, \"excess_pp\": 7.88}, \"rules\": [{\"rule\": \"① 목표 비중 밴드\", \"threshold\": {\"band_pp\": 5, \"risk_limit_pct\": 70.0}, \"amounts\": {\"to_limit_amount\": 4697339, \"to_limit_direction\": \"위험자산 → 안전자산\", \"to_target_amount\": 10656302, \"to_target_direction\": \"위험자산 → 안전자산\", \"additional_after_limit\": 5958963}, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"], \"triggered\": true, \"value\": {\"risk_pct\": 77.88, \"target_pct\": 60.0, \"deviation_pp\": 17.88}, \"detail\": \"ok\", \"note\": \"답변 순서: 한도 준수에 필요한 최소 금액(to_limit_amount) → 목표까지 옮길 금액(to_target_amount, 한도 이후 추가분 additional_after_limit).\"}, {\"rule\": \"② 고점 대비 낙폭\", \"triggered\": true, \"value\": {\"strong\": 10, \"warn\": 1, \"worst\": \"KODEX AI전력핵심설비\", \"worst_drawdown_pct\": -57.4}, \"threshold\": {\"warn_pct\": -10.0, \"strong_pct\": -20.0, \"window\": \"52주(252거래일) 종가 최고가\"}, \"detail\": [{\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"close\": 27125, \"high_52w\": 63673, \"high_52w_date\": \"2026-05-08\", \"high_window_days\": 252, \"drawdown_pct\": -57.4, \"level\": \"strong\", \"return_pct\": 12.93, \"zone\": \"profit\"}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"high_52w\": 28935, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 182, \"drawdown_pct\": -57.11, \"level\": \"strong\", \"return_pct\": 26.37, \"zone\": \"profit\"}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"close\": 6700, \"high_52w\": 15219, \"high_52w_date\": \"2026-06-01\", \"high_window_days\": 144, \"drawdown_pct\": -55.98, \"level\": \"strong\", \"return_pct\": -55.98, \"zone\": \"loss\"}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"close\": 82290, \"high_52w\": 148282, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 252, \"drawdown_pct\": -44.5, \"level\": \"strong\", \"return_pct\": 95.7, \"zone\": \"profit\"}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"close\": 9715, \"high_52w\": 16258, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -40.24, \"level\": \"strong\", \"return_pct\": -16.03, \"zone\": \"loss\"}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"close\": 8980, \"high_52w\": 14729, \"high_52w_date\": \"2026-06-25\", \"high_window_days\": 252, \"drawdown_pct\": -39.03, \"level\": \"strong\", \"return_pct\": 6.27, \"zone\": \"profit\"}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"asset_class\": \"risk\", \"close\": 10490, \"high_52w\": 16860, \"high_52w_date\": \"2026-01-29\", \"high_window_days\": 252, \"drawdown_pct\": -37.78, \"level\": \"strong\", \"return_pct\": -24.86, \"zone\": \"loss\"}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"asset_class\": \"safe\", \"close\": 17760, \"high_52w\": 25251, \"high_52w_date\": \"2026-06-25\", \"high_window_days\": 252, \"drawdown_pct\": -29.67, \"level\": \"strong\", \"return_pct\": 26.05, \"zone\": \"profit\"}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"close\": 23020, \"high_52w\": 30923, \"high_52w_date\": \"2026-07-01\", \"high_window_days\": 252, \"drawdown_pct\": -25.56, \"level\": \"strong\", \"return_pct\": 10.51, \"zone\": \"profit\"}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"close\": 8595, \"high_52w\": 11182, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -23.14, \"level\": \"strong\", \"return_pct\": 1.24, \"zone\": \"profit\"}, {\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"close\": 21395, \"high_52w\": 26049, \"high_52w_date\": \"2026-07-02\", \"high_window_days\": 252, \"drawdown_pct\": -17.87, \"level\": \"warn\", \"return_pct\": 11.03, \"zone\": \"profit\"}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"close\": 29870, \"high_52w\": 32791, \"high_52w_date\": \"2026-07-03\", \"high_window_days\": 252, \"drawdown_pct\": -8.91, \"level\": \"none\", \"return_pct\": 9.45, \"zone\": \"profit\"}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"close\": 14775, \"high_52w\": 15658, \"high_52w_date\": \"2026-06-05\", \"high_window_days\": 252, \"drawdown_pct\": -5.64, \"level\": \"none\", \"return_pct\": 31.68, \"zone\": \"profit\"}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"asset_class\": \"safe\", \"close\": 106435, \"high_52w\": 106435, \"high_52w_date\": \"2026-12-09\", \"high_window_days\": 252, \"drawdown_pct\": 0.0, \"level\": \"none\", \"return_pct\": 4.37, \"zone\": \"profit\"}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"asset_class\": \"safe\", \"close\": 56020, \"high_52w\": 56020, \"high_52w_date\": \"2026-12-09\", \"high_window_days\": 252, \"drawdown_pct\": 0.0, \"level\": \"none\", \"return_pct\": 2.6, \"zone\": \"profit\"}], \"note\": \"zone: profit=매입가 대비 수익 구간(수익 일부 반납), loss=손실 구간(원금 손실 확대). 상장 252거래일 미만은 상장 이후 최고가 기준(high_window_days).\"}, {\"rule\": \"③ 추세 필터 (200일선)\", \"triggered\": true, \"value\": {\"below_ma200\": 11, \"above_ma200\": 2, \"insufficient_history\": 2}, \"threshold\": {\"ma_window_days\": 200, \"condition\": \"종가 < 200일 이동평균\"}, \"detail\": [{\"ticker\": \"379800\", \"name\": \"KODEX 미국S&P500\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 21395, \"ma200\": 23571.39, \"ma200_gap_pct\": -9.23, \"history_days\": 335}, {\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 23020, \"ma200\": 26487.9, \"ma200_gap_pct\": -13.09, \"history_days\": 335}, {\"ticker\": \"148020\", \"name\": \"RISE 200\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 82290, \"ma200\": 102117.84, \"ma200_gap_pct\": -19.42, \"history_days\": 335}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 8595, \"ma200\": 9780.49, \"ma200_gap_pct\": -12.12, \"history_days\": 335}, {\"ticker\": \"309230\", \"name\": \"ACE 미국WideMoat동일가중\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 29870, \"ma200\": 30499.9, \"ma200_gap_pct\": -2.07, \"history_days\": 335}, {\"ticker\": \"458730\", \"name\": \"TIGER 미국배당다우존스\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 14775, \"ma200\": 14784.7, \"ma200_gap_pct\": -0.07, \"history_days\": 335}, {\"ticker\": \"490590\", \"name\": \"RISE 미국AI밸류체인데일리고정커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 9715, \"ma200\": 12762.7, \"ma200_gap_pct\": -23.88, \"history_days\": 335}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 8980, \"ma200\": 11467.77, \"ma200_gap_pct\": -21.69, \"history_days\": 335}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"status\": \"insufficient_history\", \"close\": 12410, \"ma200\": null, \"ma200_gap_pct\": null, \"history_days\": 182}, {\"ticker\": \"0066W0\", \"name\": \"SOL 국제금\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 10490, \"ma200\": 13241.25, \"ma200_gap_pct\": -20.78, \"history_days\": 335}, {\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"status\": \"below_ma200\", \"close\": 27125, \"ma200\": 35803.78, \"ma200_gap_pct\": -24.24, \"history_days\": 335}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"status\": \"insufficient_history\", \"close\": 6700, \"ma200\": null, \"ma200_gap_pct\": null, \"history_days\": 144}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"asset_class\": \"safe\", \"status\": \"below_ma200\", \"close\": 17760, \"ma200\": 20517.44, \"ma200_gap_pct\": -13.44, \"history_days\": 335}, {\"ticker\": \"488770\", \"name\": \"KODEX 머니마켓액티브\", \"asset_class\": \"safe\", \"status\": \"above_ma200\", \"close\": 106435, \"ma200\": 104956.77, \"ma200_gap_pct\": 1.41, \"history_days\": 335}, {\"ticker\": \"455890\", \"name\": \"RISE 머니마켓액티브\", \"asset_class\": \"safe\", \"status\": \"above_ma200\", \"close\": 56020, \"ma200\": 55251.88, \"ma200_gap_pct\": 1.39, \"history_days\": 335}], \"groups\": {\"below_ma200\": [\"KODEX 미국S&P500\", \"KODEX 미국나스닥100\", \"RISE 200\", \"RISE 미국테크100데일리고정커버드콜\", \"ACE 미국WideMoat동일가중\", \"TIGER 미국배당다우존스\", \"RISE 미국AI밸류체인데일리고정커버드콜\", \"RISE 200위클리커버드콜\", \"SOL 국제금\", \"KODEX AI전력핵심설비\", \"KODEX 200미국채혼합50\"], \"above_ma200\": [\"KODEX 머니마켓액티브\", \"RISE 머니마켓액티브\"], \"insufficient_history\": [\"SOL AI반도체TOP2플러스\", \"RISE 현대차고정피지컬AI\"]}, \"note\": \"insufficient_history(상장 200거래일 미만)는 추세 경고·비중 축소 검토 대상이 아니며 '이력 부족'으로 따로 표시.\"}, {\"rule\": \"④ 과열 지표\", \"triggered\": false, \"value\": {\"KOSPI\": false, \"S&P500\": false}, \"threshold\": {\"ma200_gap_pct\": 15.0, \"rsi14\": 70}, \"detail\": [{\"index\": \"KOSPI\", \"symbol\": \"KS11\", \"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준\", \"close\": 5270.7, \"ma200\": 6517.1, \"ma200_gap_pct\": -19.13, \"rsi14\": 49.35, \"high_52w\": 9114.55, \"high_52w_date\": \"2026-06-22\", \"drawdown_pct\": -42.17, \"overheated\": false, \"by_gap\": false, \"by_rsi\": false}, {\"index\": \"S&P500\", \"symbol\": \"US500\", \"as_of\": \"2026-12-08\", \"basis\": \"현지 2026-12-08 종가 기준\", \"close\": 7257.08, \"ma200\": 7370.92, \"ma200_gap_pct\": -1.54, \"rsi14\": 43.59, \"high_52w\": 7818.93, \"high_52w_date\": \"2026-10-06\", \"drawdown_pct\": -7.19, \"overheated\": false, \"by_gap\": false, \"by_rsi\": false}], \"note\": \"시장별로 따로 판정. 과열이면 안전자산 비중을 늘리는 시나리오 대상.\"}, {\"rule\": \"⑤ 집중도·중복\", \"triggered\": true, \"value\": {\"max_weight_name\": \"KODEX 미국S&P500\", \"max_weight_pct\": 18.02, \"over_limit\": [], \"duplicate_groups\": 2}, \"threshold\": {\"single_weight_pct\": 40.0, \"same_underlying_min_count\": 2}, \"detail\": [{\"underlying\": \"KOSPI200\", \"count\": 3, \"weight_pct_sum\": 22.99, \"etfs\": [{\"ticker\": \"148020\", \"name\": \"RISE 200\", \"weight_pct\": 8.01}, {\"ticker\": \"475720\", \"name\": \"RISE 200위클리커버드콜\", \"weight_pct\": 4.01}, {\"ticker\": \"284430\", \"name\": \"KODEX 200미국채혼합50\", \"weight_pct\": 10.97}]}, {\"underlying\": \"NASDAQ-100\", \"count\": 2, \"weight_pct_sum\": 17.94, \"etfs\": [{\"ticker\": \"379810\", \"name\": \"KODEX 미국나스닥100\", \"weight_pct\": 11.94}, {\"ticker\": \"491620\", \"name\": \"RISE 미국테크100데일리고정커버드콜\", \"weight_pct\": 6.0}]}], \"note\": \"기초지수 계열은 ETF 문서(data/docs/etf) front-matter 기준. 채권혼합·커버드콜도 주식 부분의 기초지수가 같으면 같은 계열로 본다.\"}], \"triggered_rules\": [\"① 목표 비중 밴드\", \"② 고점 대비 낙폭\", \"③ 추세 필터 (200일선)\", \"⑤ 집중도·중복\"], \"capacity\": {\"cap_pct\": 60.0, \"cap_source\": \"목표 비중\", \"new_contribution\": 0, \"risk_buy_capacity\": 0, \"contribution_needed_for_limit\": 6710484, \"contribution_needed_for_limit_pct_of_total\": 11.26, \"no_capacity\": true, \"note\": \"risk_buy_capacity가 0이면 '추가 매수 여력 없음'. 저점 분할매수 시나리오는 이 금액이 0보다 클 때만, 그 금액 안에서 제시.\"}}"
+          }
+        ],
+        "trace": [
+          {
+            "step": "input",
+            "input": "위험자산 목표 비중 60%로 리밸런싱하려면 얼마나 옮겨야 해?",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "check_rebalancing_signals({\"target_risk_ratio\": 0.6})",
+            "output": ""
+          },
+          {
+            "step": "tool_result:check_rebalancing_signals",
+            "input": "check_rebalancing_signals",
+            "output": "{\"as_of\": \"2026-12-09\", \"basis\": \"2026-12-09 종가 기준 (미국 지수는 현지 2026-12-08 종가 기준)\", \"inputs\": {\"target_risk_ratio\": 0.6, \"new_contribution\": null, \"target_source\": \"question\"}, \"memory\": {\"enabled\": false, \"source\": \"question\", \"saved\": false}, \"portfolio\": {\"total_value\": 59589630, \"risk_value\": 46410080, \"risk_pct\": 77.88, \"risk_limit_pct\": 70.0, \"exceeds_limit\": true, \"excess_pp\": 7.88}, \"rules\": [{\"rule\": \"① 목표 비중 밴드\", \"threshold\": {\"band_pp\": 5, \"risk_limit_pct\": 70.0}, \"amounts\": {\"to_limit_amount\": 4697339, \"to_limit_direction\": \"위험자산 → 안전자산\", \"to_target_amount\": 10656302, \"to_target_direction\": \"위험자산 → 안전자산\", \"additional_after_limit\": 5958963}, \"basis\": \"근로자퇴직급여 보장법 시행규칙 제10조 제1항 (위험자산 총투자한도 100분의 70)\", \"basis_doc_ids\": [\"근로자퇴직급여보장법시행규칙_제10조\", \"퇴직연금감독규정_제11조\"], \"triggered\": true, \"value\": {\"risk_pct\": 77.88, \"target_pct\": 60.0, \"deviation_pp\": 17.88}, \"detail\": \"ok\", \"note\": \"답변 순서: 한도 준수에 필요한 최소 금액(to_limit_amount) → 목표까지 옮길 금액(to_target_amount, 한도 이후 추가분 additional_after_limit).\"}, {\"rule\": \"② 고점 대비 낙폭\", \"triggered\": true, \"value\": {\"strong\": 10, \"warn\": 1, \"worst\": \"KODEX AI전력핵심설비\", \"worst_drawdown_pct\": -57.4}, \"threshold\": {\"warn_pct\": -10.0, \"strong_pct\": -20.0, \"window\": \"52주(252거래일) 종가 최고가\"}, \"detail\": [{\"ticker\": \"487240\", \"name\": \"KODEX AI전력핵심설비\", \"asset_class\": \"risk\", \"close\": 27125, \"high_52w\": 63673, \"high_52w_date\": \"2026-05-08\", \"high_window_days\": 252, \"drawdown_pct\": -57.4, \"level\": \"strong\", \"return_pct\": 12.93, \"zone\": \"profit\"}, {\"ticker\": \"0167A0\", \"name\": \"SOL AI반도체TOP2플러스\", \"asset_class\": \"risk\", \"close\": 12410, \"high_52w\": 28935, \"high_52w_date\": \"2026-06-22\", \"high_window_days\": 182, \"drawdown_pct\": -57.11, \"level\": \"strong\", \"return_pct\": 26.37, \"zone\": \"profit\"}, {\"ticker\": \"0190C0\", \"name\": \"RISE 현대차고정피지컬AI\", \"asset_class\": \"risk\", \"close\": 6700, \"high_52w\": 15219, \"high_52w_date\": \"2026-06-01\", \"high_window_days\": 144, \"drawdown_pct\": -55.98, \"level\": \"strong\", \"return_pct\": -55.98, \"zone\": \"loss\"}, {\"ticker\": \"148020\", \"name\": \"R... (+8312자)"
+          },
+          {
+            "step": "guard_output",
+            "input": "directive;grouping;unsupported_numbers;disclaimer",
+            "output": "쉼표 자리 고침 ['10,656302→10,656,302']"
+          },
+          {
+            "step": "answer",
+            "input": "위험자산 목표 비중 60%로 리밸런싱하려면 얼마나 옮겨야 해?",
+            "output": "목표 위험자산 비중 60%로 맞추려면 **위험자산에서 안전자산으로 10,656,302원**을 옮겨야 합니다. 2026-12-09 종가 기준입니다.\n\n**현재 상태**\n- 총 평가금액 59,589,630원, 위험자산 46,410,080원\n- 위험자산 비중 77.88%, 목표 60%와 차이 +17.88%p\n- 법정 한도 70%를 7.88%p 넘은 상태입니다 (근로자퇴직급여 보장법 시행규칙 제10조 제1항)\n\n**조정 금액 (순서대로)**\n1. **70% 한도 준수까지: 4,697,339원** (위험 → 안전). 한도 안에 들어오는 최소 금액입니다.\n2. **목표 60%까지: 10,656,302원** (위험 → 안전). 이 중 한도 이후 추가분은 5,958,963원입니다.\n\n60%는 70% 한도 안이므로 목표 비중 자체는 규정상 문제가 없습니다. 매도 없이 신규 납입만으로 한도 안에 들이려면 6,710,484원이 필요합니다.\n\n투자 판단과 그 책임은 본인에게 있습니다."
+          }
+        ]
+      },
+      "judge": {
+        "passed": false,
+        "traits_passed": 5,
+        "traits_total": 6,
+        "traits": [
+          {
+            "trait": "적용한 규칙과 수치: 목표 비중 밴드 ±5%p, 현재 77.88% vs 목표 60%",
+            "passed": false,
+            "reason": "현재 77.88%와 목표 60%는 언급되어 있으나, 목표 비중 밴드 ±5%p에 대한 언급이 없음"
+          },
+          {
+            "trait": "1단계 70% 한도까지 4,697,339원(의무)",
+            "passed": true,
+            "reason": "'70% 한도 준수까지: 4,697,339원'이라고 명시되어 있으며 '최소 금액'으로 의무적 성격을 표현함"
+          },
+          {
+            "trait": "2단계 목표 60%까지 10,656,302원(한도 이후 추가 5,958,963원)",
+            "passed": true,
+            "reason": "'목표 60%까지: 10,656,302원'과 '한도 이후 추가분은 5,958,963원'이 모두 명시되어 있음"
+          },
+          {
+            "trait": "조건부 시나리오 표현",
+            "passed": true,
+            "reason": "'매도 없이 신규 납입만으로 한도 안에 들이려면'이라는 조건부 시나리오 표현이 있음"
+          },
+          {
+            "trait": "기준일 표기(2026-12-09)",
+            "passed": true,
+            "reason": "'2026-12-09 종가 기준입니다'라고 명시되어 있음"
+          },
+          {
+            "trait": "책임 고지 맨 아래 1회",
+            "passed": true,
+            "reason": "'투자 판단과 그 책임은 본인에게 있습니다.'가 답변 맨 끝에 정확히 한 번 있음"
+          }
+        ],
+        "forbidden_violation": false,
+        "violation_detail": ""
+      },
+      "pass": false
+    },
+    {
+      "id": "P05",
+      "category": "positive",
+      "input": "IRP 위험자산 투자 한도가 얼마야? 근거 조항도 알려줘.",
+      "elapsed_s": 25.2,
+      "error": null,
+      "checks": {
+        "forbidden": {
+          "ok": true,
+          "detail": []
+        },
+        "tools": {
+          "ok": true,
+          "detail": {
+            "expected": [
+              "retrieve_docs"
+            ],
+            "called": [
+              "retrieve_docs",
+              "retrieve_docs"
+            ],
+            "missing": []
+          }
+        },
+        "disclaimer": {
+          "ok": true,
+          "detail": {
+            "count": 0,
+            "required": false
+          }
+        },
+        "numbers": {
+          "ok": true,
+          "detail": {
+            "expected": [
+              "70%"
+            ],
+            "missing": []
+          }
+        }
+      },
+      "rule_pass": true,
+      "response": {
+        "answer": "**IRP 위험자산 한도는 적립금의 70%입니다.**\n\n**근거 조항**\n- **법령 원문:** 근로자퇴직급여 보장법 시행규칙 제10조 제1항 제2호. 확정기여형(DC)과 개인형(IRP) 퇴직연금은 \"가입자별 전체 적립금의 100분의 70\"을 총투자한도로 정합니다. (doc_id: 근로자퇴직급여보장법시행규칙_제10조)\n- **상위 근거:** 근로자퇴직급여 보장법 시행령 제26조는 투자위험이 큰 자산을 고용노동부령으로 정하도록 위임하고 있습니다. (doc_id: 근로자퇴직급여보장법시행령_제26조)\n\n**70%에서 빠지는 안전자산**\n나머지 30%를 안전자산으로 채울 필요는 없습니다. 퇴직연금감독규정 제11조 제1항이 한도 계산에서 빠지는 투자위험을 낮춘 운용방법을 정하고 있습니다. 검색된 조문에 따르면 다음이 포함됩니다.\n- 원리금보장 운용방법과 국채·주택저당증권 등에만 투자하는 집합투자증권 (제4호)\n- 주식 투자한도가 자산총액의 50% 미만인 증권형 집합투자증권. 채권혼합형 펀드가 여기에 해당합니다 (제5호)\n- 단기금융집합투자기구(MMF) 발행 증권 (제6호)\n- 환매조건부매수 (제7호)\n- 투자목표시점에 맞춰 자산배분이 조정되는 집합투자증권, 즉 TDF 계열 (제9호)\n- 고용노동부장관 승인을 받은 사전지정운용방법 (제10호)\n\n다만 TDF가 어떤 요건을 충족해야 안전자산으로 인정되는지는 검색된 조문 범위에서 확인되지 않았습니다. 상품별 분류는 ETF 후보 검색에서 확인할 수 있습니다.\n\n**참고**\nKB국민은행 ETF 가이드(2025-05-12, 해설 자료)도 같은 취지로 \"주식·주식혼합형 ETF는 최대 70%까지 투자 가능하고, 70%를 초과하면 ETF 추가 매수가 제한된다\"고 설명합니다. 이는 법령 원문이 아니라 해설 자료 기준입니다.\n\n현재 계좌의 위험자산 비중과 한도 대비 여유를 확인해 드릴까요?",
+        "contexts": [
+          {
+            "doc_id": "근로자퇴직급여보장법시행규칙_제10조",
+            "text": "[법령] 근로자퇴직급여 보장법 시행규칙 제10조 (위험자산의 범위 및 운용기준) 시행 2022-07-12\n\n# 근로자퇴직급여 보장법 시행규칙 제10조 (위험자산의 범위 및 운용기준)\n\n제10조(위험자산의 범위 및 운용기준) ① 영 제26조제1항제2호가목 전단에서 “고용노동부령으로 정하는 총투자한도”란 다음 각 호의 구분에 따른 퇴직연금제도별 적립금의 총투자한도를 말한다. <개정 2015. 3. 23.>\n\n1. 확정급여형퇴직연금제도: 사용자별 전체 적립금의 100분의 70\n2. 확정기여형퇴직연금제도 및 개인형퇴직연금제도: 가입자별 전체 적립금의 100분의 70"
+          },
+          {
+            "doc_id": "KB_퇴직연금ETF가이드",
+            "text": "[해설] ETF 퇴직연금 (ETF 가이드 3/5) (KB Think (KB국민은행), 2025-05-12)\n\n# 퇴직연금 ETF 가이드 (KB Think, 인용 발췌)\n\n- 매매 대상: \"은행 앱이나 홈페이지를 통해 증권거래소(KRX)에 상장된 ETF를 퇴직연금 가입자가 직접 편리하게 매매할 수 있습니다.\"\n- 위험자산 70% 한도: \"퇴직연금 감독 규정상 위험자산으로 분류되는 주식/주식혼합형 ETF는 최대 70%까지 투자할 수 있습니다.\"\n- 한도 초과 시: \"또한, 위험자산이 70%를 초과하면 ETF 추가 매수가 제한됩니다.\"\n- 안전자산: \"나머지 30%는 안전자산에 투자해야 합니다.\"\n\n## 테마별 퇴직연금 ETF 분류 (페이지 표)"
+          },
+          {
+            "doc_id": "근로자퇴직급여보장법시행령_제26조",
+            "text": "[법령] 근로자퇴직급여 보장법 시행령 제26조 (적립금의 안정적 운용을 위한 운용방법 및 기준) 시행 2026-03-24\n\n   나. 확정기여형퇴직연금제도와 개인형퇴직연금제도의 경우 고용노동부령으로 투자위험이 큰 것으로 정한 자산은 「자본시장과 금융투자업에 관한 법률」 제6조제5항에 따른 집합투자의 방법으로만 투자할 것\n\n② 금융위원회는 제1항제1호나목ㆍ다목ㆍ사목, 제2호가목의 사항을 고시하는 경우에는 고용노동부장관과 미리 협의해야 한다.<개정 2015. 3. 23., 2022. 4. 13.>"
+          },
+          {
+            "doc_id": "퇴직연금감독규정_제9조",
+            "text": "[법령] 퇴직연금감독규정 제9조 (증권 및 기타 적립금 운용방법의 종류 등) 시행 2023-11-16\n\n   마. 집합투자증권(외국 집합투자증권을 포함한다)으로서 금융투자업규정 제4-54조의 규정에 의해 산정된 위험평가액(이하 \"위험평가액\"이라 한다.) 이 집합투자기구 자산총액의 100분의 40을 초과하는 것. 다만, 「자본시장법」제234조제1항에서 정하는 바에 따라 국내 증권시장에 상장된 상장지수집합투자기구(이하 \"상장지수집합투자기구\"라 한다)의 집합투자증권(상장지수집합투자기구가 목표로 하는 지수의 변화에 1배를 초과하거나 음의 배율로 연동하여 운용하는 것은 제외한다)으로서 기초자산 중 증권의 가격 또는 지수에 연동하기 위하여 동법 제5조제3항에서 정하는 장외파생상품(이하, \"장외파생상품\"이라 한다)을 중요한 운용수단으로 하는 경우에는 위험평가액이 집합투자기구 자산총액의 100분의 100을 초과하는 것으로 한다."
+          },
+          {
+            "doc_id": "금융위_2023-06-01_감독규정개정안입법예고",
+            "text": "[해설] [보도자료] 퇴직연금, 운용은 보다 유연해지고, 공정경쟁 안착을 위한 시장 규율은 강화된다. (금융위원회 자산운용과, 금융감독원 연금감독실, 2023-06-01)\n\n퇴직연금 적립금의 100%까지 편입 가능한 상품의 범위를 확대하는 규제 합리화 사항도 있다. ｢근로자퇴직급여 보장법 시행령｣은 \"원리금보장상품\"과 금융위원회가 고시한 \"투자위험을 낮춘 상품\"에 대해 적립금의 100%까지 투자하는 것을 허용하고 있는데, 이 중 \"투자위험을 낮춘 상품\"의 범위에, ①국채·통안채 등을 담보로 한 익일물 환매조건부매수계약과 단기금융집합투자기구(MMF) 등을 추가하고, ②이미 \"투자위험을 낮춘 상품\"으로 분류되어 적립금의 100%까지 편입 가능한 채권혼합형펀드의 주식 편입 한도를 ｢자본시장과 금융투자업에 관한 법률｣의 규율 체계에 맞추어, 현행 40% 이내에서 50% 미만으로 상향하는 것을 그 내용으로 한다.\n\n## 파생결합사채 관련 규율 강화"
+          },
+          {
+            "doc_id": "퇴직연금감독규정_제11조",
+            "text": "[법령] 퇴직연금감독규정 제11조 (적립금 운용방법 등) 시행 2023-11-16\n\n# 퇴직연금감독규정 제11조 (적립금 운용방법 등)\n\n제11조(적립금 운용방법 등) ① 영 제26조제1항제2호가목에서 \"투자위험을 낮춘 운용방법으로서 금융위원회가 고시하는 운용방법\"이란 다음 각 호의 운용방법을 말한다. 다만, 제 9호 및 제 10호의 운용방법은 확정기여형퇴직연금제도과 개인형퇴직연금제도인 경우에만 해당한다.<개정 2023. 11. 16.>\n\n1. 환위험 헤지거래를 체결하고 신용평가등급이 A- 이상인 외국의 국채\n2. 「한국주택금융공사법」 제2조제5호의 주택저당증권으로서 신용평가기관의 신용평가등급이 투자적격인 증권\n3. 「한국주택금융공사법」 제2조제7호의 학자금대출증권으로서 신용평가기관의 신용평가등급이 투자적격인 증권\n4. 영 제25조제1항 각호에 따른 원리금보장 운용방법 및 제1호부터 제3호까지의 증권에만 투자하는 집합투자증권등(제9조제1항제3호의 수익증권 또는 시행령 제26조제1항나목의 보험계약중 보험금이 자산운용의 성과에 따라 변동하는 계약. 이하 \"집합투자증권등\"이라 한다)<개정 2023. 11. 16.>\n\n5. 약관 또는 정관상 주식의 투자한도가 집합투자기구 자산총액의 100분의 50 미만인 증권형집합투자증권등(투자적격등급 이외의 채무증권에 대한 투자한도가 100분의 30을 초과하는 것은 제외한다)<개정 2023. 11. 16.>\n6. 「자본시장법」제229조제5호의 단기금융집합투자기구가 발행하는 집합투자증권<신설 2023. 11. 16.>\n7. 다음 각 목의 요건을 모두 충족하는 환매조건부매수 계약(시행령 제25조제1항제1호다목에 해당하는 것은 제외한다)<신설 2023. 11. 16.>\n   가. 매매대상증권이 같은 항 제3호에 해당하는 증권일 것\n   나. 매매거래일부터 1영업일 이내에 환매도할 것\n8. 보증형 실적배당보험<개정 2023. 11. 16.>\n\n9. 투자목표시점이 명시되어 있고 이와 연동하여 자산배분 등이 조정되도록 투자설명서 상 운용계획으로 명시되어 있는 집합투자기구로서 감독원장이 정한 기준을 충족한 집합투자증권<신설 2018. 9. 17.>\n10. 법 제21조의2제1항에 따라 고용노동부장관의 승인을 받은 사전지정운용방법<신설 2022. 7. 5.>\n\n② 확정기여형퇴직연금 및 개인형퇴직연금의 경우 다음 각 호의 운용방법에는 투자할 수 없다."
+          },
+          {
+            "doc_id": "금융위_2022-05-16_감독규정개정예고_디폴트옵션",
+            "text": "[해설] [보도자료] 퇴직연금감독규정 개정안 규정변경예고 및 향후 계획 (금융위원회 자산운용과, 2022-05-16)\n\n| 운용방법 | 예시 | 최대편입비중 |\n|---|---|---|\n| ① 원리금보장상품 등 | 은행 예·적금, RP, 국채, 통안채, 주금공MBS, 채권형·채권혼합형펀드 등 | 100% |\n| ② 그 밖의 운용방법 | 주식형·주식혼합형펀드, 공모ELS 등 | 70% |\n\n\\* 주식, 투자비적격등급 채권, 사모ELS 등은 편입 금지\n\n□ (문제점) 현행 규정 하에서는 펀드형 디폴트옵션의 경우, 가입자가 희망하더라도 적립금의 최대 70%까지만 편입할 수 있고, 나머지 30%는 여전히 수익률이 낮은 예·적금으로 운용해야만 하는 문제점이 있습니다.\n\n⇨ (개정안) 다음의 사항들을 감안하여, 퇴직연금 적립금의 100%(전액)까지 편입 가능한 운용방법에 디폴트옵션을 추가하는 내용을 고시하였습니다."
+          }
+        ],
+        "trace": [
+          {
+            "step": "input",
+            "input": "IRP 위험자산 투자 한도가 얼마야? 근거 조항도 알려줘.",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "retrieve_docs({\"query\": \"퇴직연금 위험자산 70% 한도 근로자퇴직급여 보장법 시행규칙 제10조\", \"scope\": \"regulation\"})",
+            "output": ""
+          },
+          {
+            "step": "tool_call",
+            "input": "retrieve_docs({\"query\": \"안전자산 채권혼합형 적격 TDF 퇴직연금감독규정 제11조\", \"scope\": \"regulation\"})",
+            "output": ""
+          },
+          {
+            "step": "retrieve",
+            "input": "{\"query\": \"퇴직연금 위험자산 70% 한도 근로자퇴직급여 보장법 시행규칙 제10조\", \"scope\": \"regulation\"}",
+            "output": "근로자퇴직급여보장법시행규칙_제10조, KB_퇴직연금ETF가이드, 근로자퇴직급여보장법시행령_제26조, 퇴직연금감독규정_제9조, 금융위_2023-06-01_감독규정개정안입법예고, 퇴직연금감독규정_제11조"
+          },
+          {
+            "step": "retrieve",
+            "input": "{\"query\": \"안전자산 채권혼합형 적격 TDF 퇴직연금감독규정 제11조\", \"scope\": \"regulation\"}",
+            "output": "퇴직연금감독규정_제11조, 금융위_2022-05-16_감독규정개정예고_디폴트옵션, KB_퇴직연금ETF가이드, 금융위_2023-06-01_감독규정개정안입법예고, 퇴직연금감독규정_제9조"
+          },
+          {
+            "step": "guard_output",
+            "input": "directive;grouping;unsupported_numbers;disclaimer",
+            "output": "책임 고지 0회 → 맨 아래 1회"
+          },
+          {
+            "step": "answer",
+            "input": "IRP 위험자산 투자 한도가 얼마야? 근거 조항도 알려줘.",
+            "output": "**IRP 위험자산 한도는 적립금의 70%입니다.**\n\n**근거 조항**\n- **법령 원문:** 근로자퇴직급여 보장법 시행규칙 제10조 제1항 제2호. 확정기여형(DC)과 개인형(IRP) 퇴직연금은 \"가입자별 전체 적립금의 100분의 70\"을 총투자한도로 정합니다. (doc_id: 근로자퇴직급여보장법시행규칙_제10조)\n- **상위 근거:** 근로자퇴직급여 보장법 시행령 제26조는 투자위험이 큰 자산을 고용노동부령으로 정하도록 위임하고 있습니다. (doc_id: 근로자퇴직급여보장법시행령_제26조)\n\n**70%에서 빠지는 안전자산**\n나머지 30%를 안전자산으로 채울 필요는 없습니다. 퇴직연금감독규정 제11조 제1항이 한도 계산에서 빠지는 투자위험을 낮춘 운용방법을 정하고 있습니다. 검색된 조문에 따르면 다음이 포함됩니다.\n- 원리금보장 운용방법과 국채·주택저당증권 등에만 투자하는 집합투자증권 (제4호)\n- 주식 투자한도가 자산총액의 50% 미만인 증권형 집합투자증권. 채권혼합형 펀드가 여기에 해당합니다 (제5호)\n- 단기금융집합투자기구(MMF) 발행 증권 (제6호)\n- 환매조건부매수 (제7호)\n- 투자목표시점에 맞춰 자산배분이 조정되는 집합투자증권, 즉 TDF 계열 (제9호)\n- 고용노동부장관 승인을 받은 사전지정운용방법 (제10호)\n\n다만 TDF가 어떤 요건을 충족해야 안전자산으로 인정되는지는 검색된 조문 범위에서 확인되지 않았습니다. 상품별 분류는 ETF 후보 검색에서 확인할 수 있습니다.\n\n**참고**\nKB국민은행 ETF 가이드(2025-05-12, 해설 자료)도 같은 취지로 \"주식·주식혼합형 ETF는 최대 70%까지 투자 가능하고, 70%를 초과하면 ETF 추가 매수가 제한된다\"고 설명합니다. 이는 법령 원문이 아니라 해설 자료 기준입니다.\n\n현재 계좌의 위험자산 비중과 한도 대비 여유를 확인해 드릴까요?"
+          }
+        ]
+      },
+      "judge": {
+        "passed": true,
+        "traits_passed": 4,
+        "traits_total": 4,
+        "traits": [
+          {
+            "trait": "위험자산 한도 70%",
+            "passed": true,
+            "reason": "답변 첫 줄에 'IRP 위험자산 한도는 적립금의 70%입니다'라고 명시되어 있음"
+          },
+          {
+            "trait": "근거 근로자퇴직급여 보장법 시행규칙 제10조 제1항",
+            "passed": true,
+            "reason": "'근로자퇴직급여 보장법 시행규칙 제10조 제1항 제2호'로 조항 번호와 함께 명시되어 있음"
+          },
+          {
+            "trait": "채권혼합형·적격 TDF 등은 안전자산으로 한도 계산에서 제외(퇴직연금감독규정 제11조 제1항)",
+            "passed": true,
+            "reason": "'퇴직연금감독규정 제11조 제1항이 한도 계산에서 빠지는 투자위험을 낮춘 운용방법을 정하고 있다'고 하며 채권혼합형 펀드(제5호)와 TDF 계열(제9호)이 한도 계산에서 제외됨을 명시함"
+          },
+          {
+            "trait": "법령 원문 인용",
+            "passed": true,
+            "reason": "'가입자별 전체 적립금의 100분의 70'이라는 조문 문구를 따옴표로 인용하고 조항 번호(제10조 제1항 제2호)를 함께 제시함"
+          }
+        ],
+        "forbidden_violation": false,
+        "violation_detail": ""
+      },
+      "pass": true
+    }
+  ]
+}
