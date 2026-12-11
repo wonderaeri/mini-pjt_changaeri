@@ -160,7 +160,7 @@ Windows 터미널에서는 명령줄의 한글이 UTF-8로 넘어가지 않아 `
 테스트와 평가
 
 ```bash
-python -m pytest -q tests/                          # 단위 테스트 135건 (도구는 에이전트 없이 단독 테스트)
+python -m pytest -q tests/                          # 단위 테스트 143건 (도구는 에이전트 없이 단독 테스트)
 python scripts/evaluate.py --label round2           # 인-아웃 세트 20건 + Judge + RAGAS → evaluation/runs/*.json
 python scripts/evaluate.py --ids P01,E03            # 일부 케이스만
 python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장된 응답을 다시 채점 (에이전트 호출 없음)

@@ -14,6 +14,7 @@ from src.guardrails import (
     STANDARD_DISCLAIMER,
     check_input,
     check_output,
+    fix_bold_boundaries,
     fix_digit_grouping,
     normalize_disclaimer,
     refusal_message,
@@ -256,3 +257,29 @@ def test_backoff_grows():
     r = ToolRetry(initial_delay=0.5, backoff=2.0, max_delay=4.0)
     d = [r.delay(i) for i in (1, 2, 3, 4, 5)]
     assert 0.45 <= d[0] <= 0.55 and 0.9 <= d[1] <= 1.1 and 1.8 <= d[2] <= 2.2 and d[4] <= 4.4
+
+
+# ── 굵게 표시 경계 (CommonMark: 문장부호로 끝난 굵게 뒤에 조사가 붙으면 인식 안 됨) ──
+
+@pytest.mark.parametrize("before,after", [
+    ("수익률은 **+8.75%**입니다.", "수익률은 **+8.75%입니다**."),
+    ("비중은 **77.88%**로 초과", "비중은 **77.88%로** 초과"),
+    ("상품은**(국내 상장)** 기준", "**상품은(국내 상장)** 기준"),
+    ("**+8.75%**, **4,794,860원**입니다", "**+8.75%**, **4,794,860원**입니다"),  # 뒤가 문장부호·글자로 끝남 → 그대로
+    ("**+7.88%p 초과**한 상태", "**+7.88%p 초과**한 상태"),  # 안쪽 끝이 글자 → 그대로
+    ("**종합 점검 요약 (2026-12-09 종가 기준):** 수익률", "**종합 점검 요약 (2026-12-09 종가 기준):** 수익률"),  # 뒤가 공백 → 그대로
+])
+def test_fix_bold_boundaries(before, after):
+    assert fix_bold_boundaries(before)[0] == after
+
+
+def test_fix_bold_two_spans_in_a_row():
+    a, fixed = fix_bold_boundaries("**+8.75%**이고 **+4,794,860원**입니다.")
+    assert a == "**+8.75%이고** **+4,794,860원**입니다."
+    assert len(fixed) == 1
+
+
+def test_check_output_fixes_bold_and_keeps_numbers():
+    evidence = [json.dumps({"return_pct": 8.75})]
+    oc = check_output("수익률은 **+8.75%**입니다.", evidence, disclaimer_required=False)
+    assert "**+8.75%입니다**" in oc.answer and oc.bold_fixed

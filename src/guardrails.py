@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from src.config import RISK_ASSET_LIMIT, SNAPSHOT_DATE
@@ -141,6 +142,49 @@ def fix_digit_grouping(answer: str) -> tuple[str, list[str]]:
     return ANSWER_NUM_RE.sub(_sub, answer), fixed
 
 
+BOLD_RE = re.compile(r"\*\*(?=\S)([^*\n]+?)(?<=\S)\*\*")
+
+
+def _is_punct(ch: str) -> bool:
+    return unicodedata.category(ch)[0] in "PS"
+
+
+def fix_bold_boundaries(answer: str) -> tuple[str, list[str]]:
+    """한국어 조사에 붙은 굵게 표시를 마크다운이 인식하도록 고친다.
+
+    CommonMark는 닫는 `**` 앞이 문장부호(%, ) 등)이고 뒤가 글자이면 굵게로 보지 않아 `**+8.75%**입니다`가
+    별표째 보인다. 이때 닫는 표시를 뒤에 붙은 어절 끝으로 옮긴다 (`**+8.75%입니다**`). 여는 표시도 같은 규칙으로 앞 어절 앞으로 옮긴다.
+    """
+    fixed: list[str] = []
+    out: list[str] = []
+    pos = 0  # 이미 내보낸 위치. 앞 어절을 당겨 올 때 이전 굵게 구간을 넘지 않는다
+
+    def _word(ch: str) -> bool:
+        return not ch.isspace() and not _is_punct(ch)
+
+    for m in BOLD_RE.finditer(answer):
+        inner, s, e = m.group(1), m.start(), m.end()
+        if s < pos:
+            continue
+        i, j = s, e
+        # 닫는 표시: 안쪽 끝이 문장부호이고 바로 뒤가 글자면 인식되지 않음 → 뒤 어절 끝으로
+        if _is_punct(inner[-1]):
+            while j < len(answer) and _word(answer[j]):
+                j += 1
+        # 여는 표시: 안쪽 시작이 문장부호이고 바로 앞이 글자면 인식되지 않음 → 앞 어절 앞으로
+        if _is_punct(inner[0]):
+            while i > pos and _word(answer[i - 1]):
+                i -= 1
+        if (i, j) == (s, e):
+            continue
+        fixed.append(m.group())
+        out.append(answer[pos:i])
+        out.append(f"**{answer[i:s]}{inner}{answer[e:j]}**")
+        pos = j
+    out.append(answer[pos:])
+    return "".join(out), fixed
+
+
 def _context_numbers(texts: list[str]) -> set[float]:
     nums: set[float] = set()
     for t in texts:
@@ -238,6 +282,7 @@ class OutputCheck:
     unsupported: list[str] = field(default_factory=list)
     dropped: list[str] = field(default_factory=list)
     derived: list[str] = field(default_factory=list)  # LLM이 계산한 차이로 허용한 수치
+    bold_fixed: list[str] = field(default_factory=list)  # 마크다운이 인식 못 하던 굵게 표시
     disclaimer_count: int = 0
 
     def summary(self) -> str:
@@ -250,6 +295,8 @@ class OutputCheck:
             parts.append(f"근거 없는 수치 {self.unsupported} → 문장 {len(self.dropped)}개 삭제")
         if self.derived:
             parts.append(f"근거 수치의 차이로 허용 {self.derived}")
+        if self.bold_fixed:
+            parts.append(f"굵게 표시 경계 고침 {len(self.bold_fixed)}건")
         if self.disclaimer_count != 1:
             parts.append(f"책임 고지 {self.disclaimer_count}회 → 맨 아래 1회")
         return "; ".join(parts) or "통과"
@@ -258,14 +305,16 @@ class OutputCheck:
 def check_output(answer: str, evidence: list[str], disclaimer_required: bool) -> OutputCheck:
     """규칙 기반 출력 검사·수정. evidence = 도구 결과·검색 문서·질문 텍스트.
 
-    순서: 명령·단정 표현 고침 → 쉼표 자리 바로잡기 → 근거 없는 수치가 든 문장 삭제(근거 수치 두 개의 차이는 허용) → 책임 고지 맨 아래 1회.
+    순서: 명령·단정 표현 고침 → 쉼표 자리 바로잡기 → 굵게 표시 경계 고침 → 근거 없는 수치가 든 문장 삭제(근거 수치 두 개의 차이는 허용) → 책임 고지 맨 아래 1회.
     LLM을 다시 부르지 않는다 (다시 쓰게 하면 새 숫자를 만들 수 있고 지연이 늘어남).
     """
     a, directives = soften_directives(answer)
     a, grouping = fix_digit_grouping(a)
+    a, bold = fix_bold_boundaries(a)
     derived: list[str] = []
     bad = unsupported_numbers(a, evidence, derived)
     a, dropped = drop_unsupported(a, bad)
     a, n_disc = normalize_disclaimer(a, disclaimer_required)
     return OutputCheck(answer=a, directives=directives, grouping_fixed=grouping,
-                       unsupported=bad, dropped=dropped, derived=derived, disclaimer_count=n_disc)
+                       unsupported=bad, dropped=dropped, derived=derived, bold_fixed=bold,
+                       disclaimer_count=n_disc)
