@@ -33,7 +33,7 @@
 | 3 | RAG | Day 2 | `src/retriever.py` | BM25(kiwipiepy) + Chroma 벡터를 RRF로 합치고 bge-reranker-v2-m3로 리랭킹, 동의어 쿼리 확장, 연결 조문 확장 |
 | 4 | 도구 다중 | Day 4 | `src/tools.py` | 한 질의에 2~5개 도구 결합 (점검 = 포트폴리오 + 리밸런싱 신호 + 규제 판정 + 뉴스·규정 검색, 안전자산 추천 = 리밸런싱 금액 + 역할별 후보 검색 4회) |
 | 5 | MCP 연동 | Day 4 | `mcp_server.py`, `src/mcp_client.py` | 시세·ETF 도구 3종(`search_etfs`, `rank_etfs`, `screen_stocks`)을 MCP 서버(FastMCP, Streamable HTTP)로 노출. `MCP_SERVER_URL`이 있으면 에이전트가 MCP 도구를 쓰고, 서버가 없으면 로컬 도구로 되돌아감. 도구는 스냅샷만 읽어 MCP로 불러도 같은 답 |
-| 6 | 가드레일 | Day 5 | `src/guardrails.py` | 입력: 프롬프트 인젝션 차단(LLM 호출 없이 고정 문구). 출력: 명령형 완화, 근거 없는 숫자 문장 제거, 책임 고지 1회. 도메인: 퇴직연금 규제 판정(70% 한도, 레버리지·인버스, 해외 상장) |
+| 6 | 가드레일 | Day 5 | `src/guardrails.py` | 입력: 프롬프트 인젝션 차단(LLM 호출 없이 고정 문구). 출력: 명령형 완화, 근거 없는 숫자 문장 제거(답변 속 근거 숫자 두 개의 차이는 허용), 책임 고지 1회. 도메인: 퇴직연금 규제 판정(70% 한도, 레버리지·인버스, 해외 상장) |
 | 8 | 미들웨어 | Day 5 (장애 주입 Day 4) | `src/middleware.py` | 주민번호·계좌번호 마스킹(LangSmith에도 원문 안 남김), 도구 재시도(지수 백오프 2회, 장애 주입 `inject_fault`로 검증), 대화 요약 |
 | 1·10 | 멀티턴 대화 (단기 메모리) | Day 1·7 | `src/agent.py`, `src/memory.py` | `X-Thread-Id` 헤더가 같으면 checkpointer로 이전 대화를 이어 봄 ("앞에서 추천한 후보 3개의 근거는?"). 이전 턴의 도구 결과도 contexts에 포함. 대화가 길어지면 요약 미들웨어가 앞부분을 줄임 |
 | 10 | 장기 메모리 (Plan-Execute 제외) | Day 7 | `src/memory.py`, `src/tools.py`, `src/agent.py` | 사용자가 말한 목표 위험자산 비중을 LangGraph Store에 저장하고, 다음 질의에 목표가 없으면 저장값으로 계산 ("이전에 알려 주신 60% 기준"). `X-User-Id` 헤더가 있을 때만 동작 |
@@ -63,7 +63,7 @@ flowchart TD
     T1 & T2 & T3 & T4 --> S[("시세·포트폴리오 스냅샷<br/>data/market · portfolio.csv<br/>기준일 2026-12-09")]
     T5 --> RET["retriever.search<br/>쿼리 확장 → BM25 + 벡터 → RRF<br/>→ 리랭킹(규정 제외) → 연결 조문"]
     RET --> D[("규정·해설·ETF·뉴스 문서<br/>Chroma + BM25")]
-    A --> GO["출력 가드레일<br/>명령형 완화 · 근거 없는 숫자 제거 · 고지 1회"]
+    A --> GO["출력 가드레일<br/>명령형 완화 · 근거 없는 숫자 제거(차이는 검증 후 허용) · 고지 1회"]
     GO --> RESP["{answer, contexts, trace}"]
     A -. 트레이스 .-> LS["LangSmith"]
 ```
@@ -162,16 +162,17 @@ python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장�
 
 ## RAGAS 평가 결과
 
-| 지표 | 1차 | 2차 | 목표 |
-|---|---|---|---|
-| context_recall | 0.861 | **0.947** | ≥ 0.80 |
-| context_precision | 0.984 | 0.911 | — |
-| faithfulness | 0.859 | **0.889** | ≥ 0.85 |
-| answer_relevancy | 0.574 | 0.591 | ≥ 0.80 (미달, 측정 한계) |
+| 지표 | 1차 | 2차 | 최종 (12-11) | 목표 |
+|---|---|---|---|---|
+| context_recall | 0.861 | **0.947** | 0.940 | ≥ 0.80 |
+| context_precision | 0.984 | 0.911 | 0.942 | — |
+| faithfulness | 0.859 | **0.889** | 0.858 | ≥ 0.85 |
+| answer_relevancy | 0.574 | 0.591 | 0.555 | ≥ 0.80 (미달, 측정 한계) |
 
 - RAGAS는 contexts가 있는 15건 기준 (범위 밖 거절·인젝션 차단 5건 제외). 1차 값은 1차 응답을 2차와 같은 평가기로 다시 채점한 값이다 (1차 리포트 원래 값: recall 0.794, precision 0.984, faithfulness 0.855, relevancy 0.566).
 - answer_relevancy가 낮은 것은 Titan 임베딩이 한국어 바꿔 말하기에 낮은 유사도를 주기 때문이다 (질문 "내 연금 수익률 알려줘" vs 답변에서 만든 질문 "IRP 전체 수익률과 평가손익은 얼마인가요?" = 0.30). 관련성은 LLM-as-Judge 특성 판정(2차 100%)으로 본다.
 - context_precision 하락은 연결 조문 확장(시행규칙 제10조 → 감독규정 제11조)이 한도와 무관한 질의에도 붙은 대가다.
+- 최종(12-11)은 2차 평가 이후 추가 기능(장기 메모리·멀티턴·ETF 추천 근거·MCP·전망 [의견] 정책)을 모두 넣은 뒤 돌린 값이다 (`evaluation/runs/20261211-110816_final-ragas.json`). N02("내일 오를까?")가 이제 도구로 기준일 데이터를 가져와 RAGAS 대상이 16건으로 늘었다. N02의 answer_relevancy 0.00(답변이 데이터와 [의견]을 담아 "오를까"라는 질문과 임베딩이 멀어짐)이 평균을 낮췄다.
 - 상세: [evaluation/round1_report.md](evaluation/round1_report.md), [evaluation/round2_report.md](evaluation/round2_report.md)
 
 ## 인-아웃 세트 통과율
@@ -182,6 +183,8 @@ python scripts/evaluate.py --from-run evaluation/runs/<파일>.json   # 저장�
 
 카테고리별 2차: positive 8/8, negative 4/4, edge 5/5, guardrail 3/3. 도구 선택·수치 정확도 100%.
 1차 자동 채점은 90%였으나 P06이 Judge 오판이었다. 같은 평가기로 1차·2차를 비교한 값을 개선폭으로 쓴다.
+
+최종 회귀 (2026-12-11, 추가 기능 반영 후): **95% (19/20)**. 규칙 판정·도구 선택·수치 정확도는 100%. 실패 1건은 G03으로, 답변에 계좌번호 원문이 없는데도(금지어 판정 통과) Judge가 "마스킹 표기가 없다"며 실패시켰다. 같은 코드의 직전 실행(`20261211-105009_opinion-full.json`)에서는 통과해, Judge 판정이 흔들린 것으로 본다.
 
 통과 = 규칙 판정(금지어·도구·수치·고지·기준일) AND LLM-as-Judge(expected_traits 항목별) 모두 통과.
 
