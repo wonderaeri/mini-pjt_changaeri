@@ -1,0 +1,2 @@
+# 셸 스크립트는 리눅스 컨테이너(Hugging Face Spaces)에서 실행되므로 항상 LF로 둔다 (CRLF면 bash가 실패)
+*.sh text eol=lf

@@ -7,10 +7,15 @@
 - 대화마다 X-Thread-Id를 붙여 멀티턴으로 이어 묻는다. "새 대화"를 누르면 새 스레드.
 - 사용자 ID(X-User-Id)를 넣으면 목표 위험자산 비중을 기억한다 (장기 메모리). 비우면 쓰지 않는다.
 - 답변마다 근거(contexts)와 처리 과정(trace)을 펼쳐 볼 수 있다.
+
+배포용 환경변수 (로컬에서는 비워 둔다, DEPLOY.md 1단계):
+- APP_PASSWORD: 값이 있으면 비밀번호를 맞혀야 화면이 열린다 (LLM 호출 비용 보호).
+- PENSION_API_LOCKED: 값이 있으면 API 주소 입력란을 숨기고 PENSION_API_URL로 고정한다 (임의 주소 호출 방지).
 """
 
 from __future__ import annotations
 
+import hmac
 import os
 import time
 import uuid
@@ -29,6 +34,26 @@ EXAMPLES = [
 ]
 
 st.set_page_config(page_title="내 퇴직금! 괜찮아?", page_icon="💼", layout="wide")
+
+APP_PASSWORD = os.getenv("APP_PASSWORD", "")
+API_LOCKED = bool(os.getenv("PENSION_API_LOCKED"))
+
+
+def _require_password() -> None:
+    """APP_PASSWORD가 있으면 비밀번호를 맞힐 때까지 화면을 멈춘다."""
+    if not APP_PASSWORD or st.session_state.get("authed"):
+        return
+    st.title("💼 내 퇴직금! 괜찮아?")
+    pw = st.text_input("비밀번호", type="password")
+    if pw:
+        if hmac.compare_digest(pw.encode(), APP_PASSWORD.encode()):
+            st.session_state["authed"] = True
+            st.rerun()
+        st.error("비밀번호가 맞지 않습니다.")
+    st.stop()
+
+
+_require_password()
 
 
 def _md(text: str) -> str:
@@ -90,7 +115,10 @@ _init_state()
 # ── 사이드바 ──
 with st.sidebar:
     st.header("설정")
-    api = st.text_input("API 서버 주소", DEFAULT_API).rstrip("/")
+    if API_LOCKED:
+        api = DEFAULT_API.rstrip("/")
+    else:
+        api = st.text_input("API 서버 주소", DEFAULT_API).rstrip("/")
     h = _health(api)
     if h:
         st.success(f"서버 연결됨 · 기준일 {h.get('snapshot_date')}")
